@@ -869,23 +869,18 @@
       var cfg = EXAM_LEVEL_CONFIG[lv];
       if (lv <= 3) {
         if (appState.quiz.score >= cfg.passScore) {
-          alert('🎉 恭喜通過' + cfg.label + '！
-本關得分：' + appState.quiz.score + '
-累積總分：' + appState.quiz.totalExamScore + '
-即將進入第 ' + (lv + 1) + ' 關！');
+          alert('🎉 恭喜通過' + cfg.label + '！\n本關得分：' + appState.quiz.score + '\n累積總分：' + appState.quiz.totalExamScore + '\n即將進入第 ' + (lv + 1) + ' 關！');
           startExamLevel(lv + 1, appState.quiz.passage);
           return;
         } else {
-          alert('挑戰止步於' + cfg.label + '（未達晉級門檻 ' + cfg.passScore + ' 分）。
-最終累積總分：' + appState.quiz.totalExamScore + ' 分');
+          alert('挑戰止步於' + cfg.label + '（未達晉級門檻 ' + cfg.passScore + ' 分）。\n最終累積總分：' + appState.quiz.totalExamScore + ' 分');
           submitScoreToSheet('exam', appState.quiz.totalExamScore, appState.quiz.passage, appState.quiz.highestLevel);
           return;
         }
       } else if (lv === 4) {
         var finalTotal = Math.min(100, appState.quiz.totalExamScore);
         if (finalTotal >= 80) {
-          if (confirm('🏆 恭喜完成第 4 關！總分達到 ' + finalTotal + ' / 100 分（≥80分）！
-是否立即進入「終極挑戰（比較題）」？')) {
+          if (confirm('🏆 恭喜完成第 4 關！總分達到 ' + finalTotal + ' / 100 分（≥80分）！\n是否立即進入「終極挑戰（比較題）」？')) {
             startExamLevel(5, appState.quiz.passage);
             return;
           }
@@ -894,8 +889,7 @@
         }
         submitScoreToSheet('exam', finalTotal, appState.quiz.passage, '第4關');
       } else if (lv === 5) {
-        alert('🎉 終極挑戰完成！
-最終總分：' + Math.min(100, appState.quiz.totalExamScore) + ' / 100 分');
+        alert('🎉 終極挑戰完成！\n最終總分：' + Math.min(100, appState.quiz.totalExamScore) + ' / 100 分');
         submitScoreToSheet('exam', Math.min(100, appState.quiz.totalExamScore), appState.quiz.passage, '終極挑戰');
       }
     }
@@ -924,9 +918,7 @@
           renderLeaderboardAndMarquee();
           renderUserStats();
           if (mode === 'daily') {
-            alert('每日快測完成！
-快測得分：+' + score + ' / 100
-本月連續登入：' + result.streakDays + ' 天（登入加分：+' + result.loginBonus + '）');
+            alert('每日快測完成！\n快測得分：+' + score + ' / 100\n本月連續登入：' + result.streakDays + ' 天（登入加分：+' + result.loginBonus + '）');
           }
         } else {
           alert('寫入成績失敗：' + result.message);
