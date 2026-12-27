@@ -708,7 +708,7 @@
       <div class="hud hud-4">
         <div><div class="hud-label">當前等級</div><div class="hud-val" id="mgGridLevel">第一級 (2×2)</div></div>
         <div><div class="hud-label">題目進度</div><div class="hud-val" id="mgGridProg">1/8</div></div>
-        <div><div class="hud-label">每題限時</div><div class="hud-val">25 秒</div></div>
+        <div><div class="hud-label">生命值</div><div class="hud-val" id="mgGridLives">❤️❤️❤️❤️❤️</div></div>
         <div><div class="hud-label">累計總分</div><div class="hud-val" id="mgGridScore">0 分</div></div>
       </div>
       <div class="timer-wrap"><div class="timer-bar" id="mgGridTimerBar"></div></div>
@@ -768,15 +768,15 @@
     // 墨林科舉七大模式設定
     var MG_EXAM_LEVELS = [
       { name: '第一關', rank: '童生試', count: 8, time: 25, pass: 4, points: 1, passTitle: '童生' },
-      { name: '第二關', rank: '秀才試', count: 6, time: 20, pass: 4, points: 3, passTitle: '秀才' },
-      { name: '第三關', rank: '舉人試', count: 4, time: 18, pass: 3, points: 8, passTitle: '舉人' },
-      { name: '第四關', rank: '殿試',   count: 2, time: 15, pass: 2, points: 21, passTitle: '狀元' }
+      { name: '第二關', rank: '秀才試', count: 6, time: 20, pass: 3, points: 3, passTitle: '秀才' },
+      { name: '第三關', rank: '舉人試', count: 4, time: 18, pass: 2, points: 8, passTitle: '舉人' },
+      { name: '第四關', rank: '殿試',   count: 2, time: 15, pass: 1, points: 21, passTitle: '狀元' }
     ];
     var MG_NEW_LEVELS = [
-      { name: '第一級', count: 8, time: 25, points: 1, gridSize: 2, passTitle: '童生' },
-      { name: '第二級', count: 6, time: 22, points: 3, gridSize: 3, passTitle: '秀才' },
-      { name: '第三級', count: 4, time: 19, points: 8, gridSize: 4, passTitle: '舉人' },
-      { name: '第四級', count: 3, time: 16, points: 14, gridSize: 5, passTitle: '狀元' }
+      { name: '第一級', count: 8, time: 25, pass: 4, points: 1, gridSize: 2, passTitle: '童生' },
+      { name: '第二級', count: 6, time: 22, pass: 3, points: 3, gridSize: 3, passTitle: '秀才' },
+      { name: '第三級', count: 4, time: 19, pass: 2, points: 8, gridSize: 4, passTitle: '舉人' },
+      { name: '第四級', count: 3, time: 16, pass: 2, points: 14, gridSize: 5, passTitle: '狀元' }
     ];
     var MG_MATCH_LEVELS = [
       { name: '第一關', pairs: 6, points: 1, passTitle: '配對童生' },
@@ -791,13 +791,13 @@
       { name: '第四關', cards: 12, pairs: 6, points: 8, passTitle: '記憶狀元' }
     ];
     var MG_RULES_HTML = {
-      mg_exam: '<strong>📜 科舉闖關（選擇題｜滿分 100 分）：</strong>4 關遞進（8→6→4→2 題，限時 25→20→18→15 秒），答對達標才能晉級封「狀元」。',
+      mg_exam: '<strong>📜 科舉闖關（選擇題｜滿分 100 分）：</strong>4 關遞進（8→6→4→2 題，限時 25→20→18→15 秒），每關最少答對一半才能晉級，否則遊戲完結。',
       mg_match: '<strong>🔗 字詞配對（配對題｜滿分 100 分｜每關 5 條生命值）：</strong>左邊「題目」配右邊「正確答案」，4 關遞進（6→8→10→12 對）。',
       mg_flip: '<strong>🂠 水墨翻牌（記憶配對｜滿分 100 分｜每關 5 條生命值）：</strong>3D 翻開水墨牌配對（6→8→10→12 張牌），配錯扣除 1 條生命值。',
-      mg_speed: '<strong>⚡ 限時疾答（是非判斷｜滿分 100 分）：</strong>判斷題目與顯示答案是否相符，4 級遞減秒數（25→22→19→16 秒）。',
-      mg_grid: '<strong>🔍 詞海尋蹤（挑錯字｜滿分 100 分｜全級維持 25 秒/題）：</strong>從 2×2→3×3→4×4→5×5 網格中找出唯一配對錯誤的一格。',
-      mg_streak: '<strong>🔥 連擊擂台（選擇題｜滿分 100 分）：</strong>4 級挑戰，即時統計最高連勝紀錄。',
-      mg_cloze: '<strong>✍️ 詩句填空（點選歸位｜滿分 100 分）：</strong>4 級填空挑戰，將正確選項即時填入空白格。'
+      mg_speed: '<strong>⚡ 限時疾答（是非判斷｜滿分 100 分）：</strong>4 級遞減秒數（25→22→19→16 秒），每關最少答對一半才能晉級，否則遊戲完結。',
+      mg_grid: '<strong>🔍 詞海尋蹤（挑錯字｜滿分 100 分｜每關 5 條生命值）：</strong>從 2×2→3×3→4×4→5×5 網格找出唯一配對錯誤的一格（全級維持 25 秒/題），選錯扣 1 條生命值。',
+      mg_streak: '<strong>🔥 連擊擂台（選擇題｜滿分 100 分）：</strong>4 級挑戰，即時統計最高連勝紀錄，每關最少答對一半才能晉級，否則遊戲完結。',
+      mg_cloze: '<strong>✍️ 詩句填空（點選歸位｜僅限原文背誦）：</strong>4 級填空挑戰，僅從「原文背誦」題型抽題，點選正確選項即時填入空白格。'
     };
 
     var selectedMgMode = 'mg_exam';
@@ -813,7 +813,7 @@
       match: { pairs: [], selectedLeft: null, matchedCount: 0, lives: 5, locked: false },
       flip: { flipped: [], matchedPairs: 0, totalPairs: 3, moves: 0, lives: 5, lock: false, mismatchTimer: null },
       speed: { isTrue: true, correctAns: '', shownAns: '', qText: '' },
-      grid: { wrongIdx: 0, correctAns: '', qShort: '' },
+      grid: { wrongIdx: 0, correctAns: '', qShort: '', lives: 5 },
       cloze: { correctAns: '' }
     };
 
@@ -1134,10 +1134,22 @@
     function startMiniGame() {
       var activePassages = Array.prototype.map.call(document.querySelectorAll('#passagePills .pill.active'), function(p) { return p.textContent; });
       var activeTypes = Array.prototype.map.call(document.querySelectorAll('#typePills .pill.active'), function(p) { return p.textContent; });
-      var pool = appState.questions.filter(function(q) {
-        return activePassages.some(function(p) { return matchPassage(q.passage, p); }) && activeTypes.indexOf(q.type) !== -1;
-      });
-      if (!pool.length) { alert('找不到符合條件的題目，請調整篇章或題型。'); return; }
+      var pool;
+      if (selectedMgMode === 'mg_cloze') {
+        pool = appState.questions.filter(function(q) {
+          var isRecite = /原文|背誦|默寫/.test(String(q.type || ''));
+          return isRecite && activePassages.some(function(p) { return matchPassage(q.passage, p); });
+        });
+        if (!pool.length) {
+          alert('「詩句填空」僅供原文背誦題型使用！\n在所選篇章中找不到「原文背誦」相關題目，請勾選更多篇章或先在題庫新增該題型。');
+          return;
+        }
+      } else {
+        pool = appState.questions.filter(function(q) {
+          return activePassages.some(function(p) { return matchPassage(q.passage, p); }) && activeTypes.indexOf(q.type) !== -1;
+        });
+        if (!pool.length) { alert('找不到符合條件的題目，請調整篇章或題型。'); return; }
+      }
 
       stopAllTimers();
       mg.mode = selectedMgMode;
@@ -1208,7 +1220,7 @@
       var lv = isStreak ? MG_NEW_LEVELS[mg.levelIdx] : MG_EXAM_LEVELS[mg.levelIdx];
       var q = mg.currentQs[mg.qIdx];
       document.getElementById('mgHudLevel').textContent = isStreak ? lv.name : (lv.name + '・' + lv.rank);
-      document.getElementById('mgHudProgress').textContent = isStreak ? ((mg.qIdx + 1) + '/' + lv.count + '｜連勝:' + mg.streak) : ((mg.qIdx + 1) + '/' + lv.count + ' (達標:' + lv.pass + ')');
+      document.getElementById('mgHudProgress').textContent = isStreak ? ((mg.qIdx + 1) + '/' + lv.count + ' (達標:' + lv.pass + '｜連勝:' + mg.streak + ')') : ((mg.qIdx + 1) + '/' + lv.count + ' (達標:' + lv.pass + ')');
       document.getElementById('mgHudScore').textContent = mg.totalScore + ' 分';
       document.getElementById('mgQuestionCard').innerHTML = '<span class="topic-tag">' + q.passage + '｜' + q.type + '</span><div>' + q.question + '</div>';
       var fb = document.getElementById('mgFeedbackBar'); fb.classList.add('hidden');
@@ -1250,8 +1262,12 @@
       mg.qIdx++;
       if (mg.qIdx < lv.count) { mgRenderChoice(); return; }
       if (isStreak) {
-        if (mg.levelIdx === 3) { mgShowStage('🏆 完成挑戰！', '連勝' + lv.passTitle, '最高連勝：' + mg.maxStreak + ' 題｜總分：' + mg.totalScore + ' / 100 分', '返回首頁', mgQuit); }
-        else { mgShowStage('🎉 過關！', '完成' + lv.name, '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題｜最高連勝：' + mg.maxStreak, '進入下一級', function() { mgStartChoiceLevel(mg.levelIdx + 1); }); }
+        if (mg.levelCorrect >= lv.pass) {
+          if (mg.levelIdx === 3) { mgShowStage('🏆 完成挑戰！', '連勝' + lv.passTitle, '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題｜最高連勝：' + mg.maxStreak + ' 題｜總分：' + mg.totalScore + ' / 100 分', '返回首頁', mgQuit); }
+          else { mgShowStage('🎉 過關！', '完成' + lv.name, '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題（達標 ' + lv.pass + ' 題）｜最高連勝：' + mg.maxStreak, '進入下一級', function() { mgStartChoiceLevel(mg.levelIdx + 1); }); }
+        } else {
+          mgShowStage('挑戰結束', '止步於' + lv.name, '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題（未達一半門檻 ' + lv.pass + ' 題）｜最高連勝：' + mg.maxStreak + ' 題｜總分：' + mg.totalScore, '返回首頁', mgQuit);
+        }
       } else {
         if (mg.levelCorrect >= lv.pass) {
           if (mg.levelIdx === 3) mgShowStage('👑 狀元及第！', '榮獲「狀元」', '成功通過殿試！總分：' + mg.totalScore + ' / 100 分', '返回首頁', mgQuit);
@@ -1425,14 +1441,19 @@
       setTimeout(function() {
         mg.qIdx++;
         if (mg.qIdx < lv.count) mgRenderSpeed();
-        else if (mg.levelIdx === 3) mgShowStage('🏆 完成挑戰！', '疾答狀元', '總分：' + mg.totalScore + ' / 100 分', '返回首頁', mgQuit);
-        else mgShowStage('🎉 過關！', '完成' + lv.name, '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題', '進入下一級', function() { mgStartSpeedLevel(mg.levelIdx + 1); });
+        else if (mg.levelCorrect >= lv.pass) {
+          if (mg.levelIdx === 3) mgShowStage('🏆 完成挑戰！', '疾答狀元', '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題｜總分：' + mg.totalScore + ' / 100 分', '返回首頁', mgQuit);
+          else mgShowStage('🎉 過關！', '完成' + lv.name, '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題（達標 ' + lv.pass + ' 題）', '進入下一級', function() { mgStartSpeedLevel(mg.levelIdx + 1); });
+        } else {
+          mgShowStage('挑戰結束', '止步於' + lv.name, '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題（未達一半門檻 ' + lv.pass + ' 題）｜總分：' + mg.totalScore, '返回首頁', mgQuit);
+        }
       }, 950);
     }
 
     // 5. 詞海尋蹤（2x2 -> 5x5 挑錯字）
     function mgStartGridLevel(idx) {
-      mg.levelIdx = idx; mg.qIdx = 0; mg.levelCorrect = 0;
+      mg.levelIdx = idx; mg.qIdx = 0; mg.levelCorrect = 0; mg.grid.lives = 5;
+      document.getElementById('mgGridLives').textContent = '❤️❤️❤️❤️❤️';
       showView('mgGridView'); mgRenderGrid();
     }
     function mgRenderGrid() {
@@ -1471,15 +1492,23 @@
         mg.levelCorrect++; mg.totalScore += lv.points;
         fb.style.background = '#e3f3ec'; fb.style.color = '#1a543b'; fb.textContent = '✅ 眼明手快！找出配錯一格！+' + lv.points + ' 分';
       } else {
+        mg.grid.lives--;
         if (cell) cell.classList.add('wrong');
-        fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)'; fb.textContent = (i === -1 ? '⏰ 時間到！' : '❌ 找錯了！') + '正確答案應為：' + mg.grid.correctAns;
+        document.getElementById('mgGridLives').textContent = '❤️'.repeat(Math.max(0, mg.grid.lives)) + '🖤'.repeat(Math.max(0, 5 - mg.grid.lives));
+        if (mg.grid.lives <= 0) {
+          fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)'; fb.textContent = '💔 生命值用盡！正確答案應為：' + mg.grid.correctAns;
+          document.getElementById('mgGridScore').textContent = mg.totalScore + ' 分';
+          setTimeout(function() { mgShowStage('💔 生命值用盡', '挑戰結束', '止步於' + lv.name + '｜目前得分：' + mg.totalScore + ' 分', '返回首頁', mgQuit); }, 1000);
+          return;
+        }
+        fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)'; fb.textContent = (i === -1 ? '⏰ 時間到！' : '❌ 找錯了！') + '剩餘 ' + mg.grid.lives + ' 條生命｜正解：' + mg.grid.correctAns;
       }
       document.getElementById('mgGridScore').textContent = mg.totalScore + ' 分';
       setTimeout(function() {
         mg.qIdx++;
         if (mg.qIdx < lv.count) mgRenderGrid();
         else if (mg.levelIdx === 3) mgShowStage('🏆 完成挑戰！', '尋蹤狀元', '總分：' + mg.totalScore + ' / 100 分', '返回首頁', mgQuit);
-        else mgShowStage('🎉 過關！', '完成' + lv.name, '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題', '進入下一級', function() { mgStartGridLevel(mg.levelIdx + 1); });
+        else mgShowStage('🎉 過關！', '完成' + lv.name, '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題｜剩餘生命：' + mg.grid.lives, '進入下一級', function() { mgStartGridLevel(mg.levelIdx + 1); });
       }, 1150);
     }
 
