@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSE 閱讀 5** 闖關</title>
+  <style>
+    :root {
+      --bg: #f6f2ea;
+      --paper: #fffdf8;
+      --ink: #23201b;
+      --muted: #6c6458;
+      --accent: #8c2f27;
+      --accent-dark: #6b211b;
+      --gold: #c6922c;
+      --border: #d9cfbe;
+      --ok: #266b43;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Serif TC", "PingFang TC", "Microsoft JhengHei", serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* 頂部走馬燈 */
+    .marquee-bar {
+      background: var(--ink);
+      color: #f8e5b5;
+      padding: 8px 0;
+      overflow: hidden;
+      white-space: nowrap;
+      font-size: 0.95rem;
+      letter-spacing: 1px;
+    }
+    .marquee-track {
+      display: inline-block;
+      padding-left: 100%;
+      animation: marquee 18s linear infinite;
+    }
+    @keyframes marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    /* 頂部資料列 */
+    .header-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr 1fr;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 720px) {
+      .header-grid { grid-template-columns: 1fr; text-align: center; }
+    }
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+    }
+    .title-box {
+      text-align: center;
+      border: 2px solid var(--ink);
+      padding: 14px 10px;
+      border-radius: 12px;
+      background: var(--paper);
+    }
+    .title-box h1 {
+      margin: 0;
+      font-size: 1.75rem;
+      letter-spacing: 2px;
+    }
+    .streak-box {
+      text-align: center;
+      font-weight: bold;
+    }
+    .streak-num {
+      font-size: 1.8rem;
+      color: var(--accent);
+    }
+
+    select, button {
+      font-family: inherit;
+      font-size: 1rem;
+    }
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      margin-top: 6px;
+    }
+
+    /* 三大主按鈕區 */
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 720px) {
+      .action-grid { grid-template-columns: 1fr; }
+    }
+    .big-btn {
+      width: 100%;
+      padding: 20px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--ink);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 1.25rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .big-btn:hover {
+      background: #f0e8da;
+      transform: translateY(-2px);
+    }
+    .big-btn.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent-dark);
+    }
+    .big-btn.primary:hover {
+      background: var(--accent-dark);
+    }
+
+    /* 底部雙欄 */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 16px;
+    }
+    @media (max-width: 720px) {
+      .bottom-grid { grid-template-columns: 1fr; }
+    }
+    .section-title {
+      font-size: 1.15rem;
+      font-weight: bold;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 6px;
+      margin: 0 0 12px;
+    }
+    .score-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .lb-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .lb-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .lb-list li {
+      padding: 6px 8px;
+      border-bottom: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* 測驗與小遊戲畫面 */
+    .hidden { display: none !important; }
+    .quiz-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    @media (max-width: 600px) { .quiz-options { grid-template-columns: 1fr; } }
+    .opt-btn {
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      text-align: left;
+      transition: 0.15s;
+    }
+    .opt-btn:hover { background: #f2ece1; }
+    .opt-btn.correct { background: #d9f2e1; border-color: var(--ok); }
+    .opt-btn.wrong { background: #fadbd8; border-color: var(--accent); }
+    .status-bar {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: right;
+      margin-bottom: 8px;
+    }
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 16px;
+    }
+    .pill {
+      padding: 7px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部走馬燈 -->
+  <div class="marquee-bar">
+    <div class="marquee-track" id="marqueeText">
+      正在同步 Google Sheet 最新排行榜...
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="status-bar" id="syncStatus">連線狀態：初始化中...</div>
+
+    <!-- 主畫面 (首頁) -->
+    <div id="homeView">
+      <div class="header-grid">
+        <div class="card">
+          <div style="font-weight:bold;">個人資料</div>
+          <select id="studentSelect">
+            <option value="">-- 請選取你的學校電郵 --</option>
+          </select>
+        </div>
+
+        <div class="title-box">
+          <h1>DSE 閱讀 5** 闖關</h1>
+        </div>
+
+        <div class="card streak-box">
+          <div>連續登入日數</div>
+          <div class="streak-num"><span id="streakDays">0</span> 天</div>
+        </div>
+      </div>
+
+      <!-- 三大按鈕區 -->
+      <div class="action-grid">
+        <div>
+          <button class="big-btn" onclick="openGameSetup()">小遊戲</button>
+        </div>
+        <div>
+          <button class="big-btn primary" onclick="startQuiz('daily')">每日快測</button>
+          <select id="dailyPassageSelect">
+            <option value="綜合題目">綜合題目 (Default)</option>
+          </select>
+        </div>
+        <div>
+          <button class="big-btn" onclick="startQuiz('exam')">計分測驗</button>
+        </div>
+      </div>
+
+      <!-- 底部雙欄 -->
+      <div class="bottom-grid">
+        <div class="card">
+          <div class="section-title">每日快測積分</div>
+          <div class="score-row">
+            <span>連續登入得分</span>
+            <strong id="myLoginScore">0</strong>
+          </div>
+          <div class="score-row">
+            <span>每日快測得分</span>
+            <strong id="myDailyScore">0</strong>
+          </div>
+          <div class="section-title" style="margin-top:16px;">計分測驗積分</div>
+          <div class="score-row">
+            <span>計分測驗總分</span>
+            <strong id="myExamScore">0</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">積分排行榜 (Top 3)</div>
+          <div class="lb-split">
+            <div>
+              <div style="font-weight:bold; margin-bottom:6px;">每日快測</div>
+              <ol class="lb-list" id="dailyLbList">
+                <li>1. —</li><li>2. —</li><li>3. —</li>
+              </ol>
+            </div>
+            <div>
+              <div style="font-weight:bold; margin-bottom:6px;">計分測驗</div>
+              <ol class="lb-list" id="examLbList">
+                <li>1. —</li><li>2. —</li><li>3. —</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 小遊戲設定頁 -->
+    <div id="gameSetupView" class="card hidden">
+      <div class="section-title">小遊戲設定</div>
+      <div><strong>遊戲類別（單選）：</strong></div>
+      <div class="pill-group" id="gameModePills"></div>
+
+      <div><strong>選擇篇章（多選）：</strong>
+        <button onclick="toggleAllPills('passagePills', true)">全選</button>
+        <button onclick="toggleAllPills('passagePills', false)">清除</button>
+      </div>
+      <div class="pill-group" id="passagePills"></div>
+
+      <div><strong>選擇題型（多選）：</strong>
+        <button onclick="toggleAllPills('typePills', true)">全選</button>
+        <button onclick="toggleAllPills('typePills', false)">清除</button>
+      </div>
+      <div class="pill-group" id="typePills"></div>
+
+      <div style="display:flex; gap:12px; margin-top:16px;">
+        <button class="big-btn primary" onclick="startQuiz('game')">開始遊戲</button>
+        <button class="big-btn" onclick="showView('homeView')">返回首頁</button>
+      </div>
+    </div>
+
+    <!-- 作答畫面 -->
+    <div id="quizView" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <strong id="quizModeTitle">每日快測</strong>
+        <span id="quizProgress">1 / 5</span>
+        <span id="quizTimer"></span>
+      </div>
+      <div id="quizPassageTag" style="color:var(--accent); font-size:0.9rem; margin-bottom:6px;"></div>
+      <div id="quizQuestionText" style="font-size:1.25rem; font-weight:bold; line-height:1.5;"></div>
+      <div class="quiz-options" id="quizOptions"></div>
+      <div id="quizFeedback" style="margin-top:14px; font-weight:bold;"></div>
+      <div style="margin-top:18px; display:flex; gap:12px;">
+        <button id="nextBtn" class="big-btn primary hidden" onclick="nextQuestion()">下一題</button>
+        <button class="big-btn" onclick="quitQuiz()">返回首頁</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 已填入你的 Google Apps Script 部署網址
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbx6G-_ssqzHPZEsEYJEQNPX6ttUqbPVdKmdSJkMap_BR_f6I3OqCeAIx_g15MtUVWM3/exec';
+
+    let appState = {
+      students: [],
+      questions: [],
+      leaderboard: { allStats: [], dailyTop3: [], examTop3: [] },
+      currentEmail: localStorage.getItem('dse_student_email') || '',
+      quiz: {
+        mode: 'daily',
+        list: [],
+        index: 0,
+        score: 0,
+        passage: '綜合題目',
+        timerId: null,
+        timeLeft: 60
+      }
+    };
+
+    const GAME_MODES = ['科舉闖關', '字詞配對', '水墨翻牌', '限時疾答', '詞海尋蹤', '連擊擂台', '詩詞填空'];
+    let selectedGameMode = '連擊擂台';
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initGameModePills();
+      syncWithGoogleSheet();
+      document.getElementById('studentSelect').addEventListener('change', (e) => {
+        appState.currentEmail = e.target.value;
+        localStorage.setItem('dse_student_email', appState.currentEmail);
+        renderUserStats();
+      });
+    });
+
+    async function syncWithGoogleSheet() {
+      const statusEl = document.getElementById('syncStatus');
+      statusEl.textContent = '正在從 Google Sheet 同步最新資料...';
+      try {
+        const res = await fetch(GAS_API_URL);
+        const data = await res.json();
+        if (data.status === 'success') {
+          appState.students = data.students || [];
+          appState.questions = data.questions || [];
+          appState.leaderboard = data.leaderboard || { allStats: [], dailyTop3: [], examTop3: [] };
+          populateDropdowns();
+          renderLeaderboardAndMarquee();
+          renderUserStats();
+          statusEl.textContent = '同步完成：' + new Date().toLocaleTimeString('zh-HK');
+        } else {
+          statusEl.textContent = '同步失敗：' + data.message;
+        }
+      } catch (err) {
+        statusEl.textContent = '無法連線至 Google Sheet API（請確認部署權限為「所有人」）';
+      }
+    }
+
+    function populateDropdowns() {
+      const stuSel = document.getElementById('studentSelect');
+      stuSel.innerHTML = '<option value="">-- 請選取你的學校電郵 --</option>';
+      appState.students.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.email;
+        opt.textContent = `${s.chiName} (${s.className}) - ${s.email}`;
+        if (s.email === appState.currentEmail) opt.selected = true;
+        stuSel.appendChild(opt);
+      });
+
+      const passages = [...new Set(appState.questions.map(q => q.passage).filter(Boolean))];
+      const dailySel = document.getElementById('dailyPassageSelect');
+      dailySel.innerHTML = '<option value="綜合題目">綜合題目 (Default)</option>';
+      passages.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p;
+        opt.textContent = p;
+        dailySel.appendChild(opt);
+      });
+
+      // 更新小遊戲篇章與題型選項
+      const pWrap = document.getElementById('passagePills');
+      pWrap.innerHTML = '';
+      passages.forEach(p => {
+        const btn = document.createElement('button');
+        btn.className = 'pill active';
+        btn.textContent = p;
+        btn.onclick = () => btn.classList.toggle('active');
+        pWrap.appendChild(btn);
+      });
+
+      const types = [...new Set(appState.questions.map(q => q.type).filter(Boolean))];
+      const tWrap = document.getElementById('typePills');
+      tWrap.innerHTML = '';
+      types.forEach(t => {
+        const btn = document.createElement('button');
+        btn.className = 'pill active';
+        btn.textContent = t;
+        btn.onclick = () => btn.classList.toggle('active');
+        tWrap.appendChild(btn);
+      });
+    }
+
+    function initGameModePills() {
+      const wrap = document.getElementById('gameModePills');
+      wrap.innerHTML = '';
+      GAME_MODES.forEach(m => {
+        const btn = document.createElement('button');
+        btn.className = 'pill' + (m === selectedGameMode ? ' active' : '');
+        btn.textContent = m;
+        btn.onclick = () => {
+          selectedGameMode = m;
+          [...wrap.children].forEach(c => c.classList.remove('active'));
+          btn.classList.add('active');
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function toggleAllPills(containerId, active) {
+      document.querySelectorAll(`#${containerId} .pill`).forEach(p => {
+        p.classList.toggle('active', active);
+      });
+    }
+
+    function renderUserStats() {
+      const stat = (appState.leaderboard.allStats || []).find(s => s.email === appState.currentEmail);
+      document.getElementById('streakDays').textContent = stat ? stat.streakDays : 0;
+      document.getElementById('myLoginScore').textContent = stat ? stat.dailyLoginScore : 0;
+      document.getElementById('myDailyScore').textContent = stat ? stat.dailyQuizScore : 0;
+      document.getElementById('myExamScore').textContent = stat ? stat.examScore : 0;
+    }
+
+    function renderLeaderboardAndMarquee() {
+      const dailyTop3 = appState.leaderboard.dailyTop3 || [];
+      const examTop3 = appState.leaderboard.examTop3 || [];
+
+      const dailyList = document.getElementById('dailyLbList');
+      dailyList.innerHTML = [0, 1, 2].map(i => {
+        const item = dailyTop3[i];
+        return `<li><span>${i + 1}. ${item ? item.chiName : '—'}</span><strong>${item ? item.dailyTotal : ''}</strong></li>`;
+      }).join('');
+
+      const examList = document.getElementById('examLbList');
+      examList.innerHTML = [0, 1, 2].map(i => {
+        const item = examTop3[i];
+        return `<li><span>${i + 1}. ${item ? item.chiName : '—'}</span><strong>${item ? item.examScore : ''}</strong></li>`;
+      }).join('');
+
+      const dTop = dailyTop3[0] ? `${dailyTop3[0].chiName} (${dailyTop3[0].dailyTotal}分)` : '從缺';
+      const eTop = examTop3[0] ? `${examTop3[0].chiName} (${examTop3[0].examScore}分)` : '從缺';
+      document.getElementById('marqueeText').textContent =
+        `🏆 每日快測榜首 Top 1：${dTop} ｜ 👑 計分測驗榜首 Top 1：${eTop} ｜ 連續登入完成每日快測，每天分數累加！`;
+    }
+
+    function showView(id) {
+      ['homeView', 'gameSetupView', 'quizView'].forEach(v => {
+        document.getElementById(v).classList.toggle('hidden', v !== id);
+      });
+    }
+
+    function openGameSetup() {
+      showView('gameSetupView');
+    }
+
+    function startQuiz(mode) {
+      if ((mode === 'daily' || mode === 'exam') && !appState.currentEmail) {
+        alert('請先在首頁左上角選取你的學校電郵！');
+        return;
+      }
+
+      let pool = [...appState.questions];
+      let passage = '綜合題目';
+
+      if (mode === 'daily') {
+        passage = document.getElementById('dailyPassageSelect').value;
+        if (passage !== '綜合題目') pool = pool.filter(q => q.passage === passage);
+      } else if (mode === 'game') {
+        const activePassages = [...document.querySelectorAll('#passagePills .pill.active')].map(p => p.textContent);
+        const activeTypes = [...document.querySelectorAll('#typePills .pill.active')].map(p => p.textContent);
+        pool = pool.filter(q => activePassages.includes(q.passage) && activeTypes.includes(q.type));
+        passage = activePassages.length === 1 ? activePassages[0] : '自訂綜合';
+      }
+
+      if (pool.length === 0) {
+        alert('找不到符合條件的題目，請調整選項或確認題目庫 Sheet 已填入資料。');
+        return;
+      }
+
+      // 隨機抽題
+      pool.sort(() => Math.random() - 0.5);
+      const count = mode === 'exam' ? Math.min(10, pool.length) : Math.min(5, pool.length);
+
+      appState.quiz = {
+        mode,
+        passage,
+        list: pool.slice(0, count),
+        index: 0,
+        score: 0,
+        timerId: null,
+        timeLeft: 60
+      };
+
+      const titleMap = { daily: '每日快測（連擊擂台）', exam: '計分測驗（限時疾答）', game: `小遊戲 - ${selectedGameMode}` };
+      document.getElementById('quizModeTitle').textContent = titleMap[mode];
+      document.getElementById('quizTimer').textContent = mode === 'exam' ? '剩餘：60 秒' : '';
+
+      if (mode === 'exam') {
+        appState.quiz.timerId = setInterval(() => {
+          appState.quiz.timeLeft--;
+          document.getElementById('quizTimer').textContent = `剩餘：${appState.quiz.timeLeft} 秒`;
+          if (appState.quiz.timeLeft <= 0) finishQuiz();
+        }, 1000);
+      }
+
+      showView('quizView');
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const q = appState.quiz.list[appState.quiz.index];
+      document.getElementById('quizProgress').textContent = `${appState.quiz.index + 1} / ${appState.quiz.list.length}`;
+      document.getElementById('quizPassageTag').textContent = `【${q.passage}】${q.type}`;
+      document.getElementById('quizQuestionText').textContent = q.question;
+      document.getElementById('quizFeedback').textContent = '';
+      document.getElementById('nextBtn').classList.add('hidden');
+
+      const optsDiv = document.getElementById('quizOptions');
+      optsDiv.innerHTML = '';
+      const letters = ['A', 'B', 'C', 'D'];
+      q.options.forEach((optText, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'opt-btn';
+        btn.textContent = `${letters[i]}. ${optText}`;
+        btn.onclick = () => selectAnswer(letters[i], btn, q);
+        optsDiv.appendChild(btn);
+      });
+    }
+
+    function selectAnswer(choice, btn, q) {
+      const buttons = document.querySelectorAll('#quizOptions .opt-btn');
+      buttons.forEach(b => b.disabled = true);
+
+      const isCorrect = choice === q.answer;
+      if (isCorrect) {
+        btn.classList.add('correct');
+        appState.quiz.score += (appState.quiz.mode === 'exam' ? 10 : 2);
+        document.getElementById('quizFeedback').textContent = '✅ 答對了！' + (q.explanation ? ' ' + q.explanation : '');
+      } else {
+        btn.classList.add('wrong');
+        document.getElementById('quizFeedback').textContent = `❌ 正確答案是 ${q.answer}。` + (q.explanation ? ' ' + q.explanation : '');
+      }
+      document.getElementById('nextBtn').classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+      appState.quiz.index++;
+      if (appState.quiz.index >= appState.quiz.list.length) {
+        finishQuiz();
+      } else {
+        renderQuestion();
+      }
+    }
+
+    async function finishQuiz() {
+      clearInterval(appState.quiz.timerId);
+      const { mode, score, passage } = appState.quiz;
+
+      if (mode === 'game') {
+        alert(`遊戲結束！本次得分：${score}`);
+        showView('homeView');
+        return;
+      }
+
+      const stu = appState.students.find(s => s.email === appState.currentEmail);
+      const chiName = stu ? stu.chiName : appState.currentEmail;
+
+      document.getElementById('quizFeedback').textContent = '正在將成績同步至 Google Sheet...';
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            email: appState.currentEmail,
+            chiName,
+            mode,
+            score,
+            passage
+          })
+        });
+        const result = await res.json();
+        if (result.status === 'success') {
+          appState.leaderboard = result.leaderboard;
+          renderLeaderboardAndMarquee();
+          renderUserStats();
+          if (mode === 'daily') {
+            alert(`每日快測完成！\n快測得分：+${score}\n連續登入：${result.streakDays} 天（登入加分：+${result.loginBonus}）`);
+          } else {
+            alert(`計分測驗完成！本次得分：+${score}`);
+          }
+        } else {
+          alert('寫入成績失敗：' + result.message);
+        }
+      } catch (err) {
+        alert('無法連線至 Google Sheet 寫入成績，請檢查網路或部署設定。');
+      }
+      showView('homeView');
+    }
+
+    function quitQuiz() {
+      clearInterval(appState.quiz.timerId);
+      showView('homeView');
+    }
+  </script>
+</body>
+</html>
