@@ -217,13 +217,33 @@
       color: #fff;
       border-color: var(--ink);
     }
-    .level-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-      margin: 14px 0;
+    .rule-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 18px;
+      font-size: 0.95rem;
     }
-    @media (max-width: 600px) { .level-grid { grid-template-columns: 1fr; } }
+    .rule-table th, .rule-table td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .rule-table th {
+      background: #f0e8da;
+    }
+    .timer-badge {
+      font-size: 1.15rem;
+      font-weight: bold;
+      color: var(--accent);
+      background: #fdf2f0;
+      border: 1px solid var(--accent);
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+    .timer-badge.urgent {
+      background: var(--accent);
+      color: #fff;
+    }
   </style>
 </head>
 <body>
@@ -310,21 +330,33 @@
       </div>
     </div>
 
-    <!-- 計分測驗設定頁 -->
+    <!-- 計分測驗設定頁（進級制說明 + 選篇開始） -->
     <div id="examSetupView" class="card hidden">
-      <div class="section-title">計分測驗設定（限時疾答）</div>
+      <div class="section-title">計分測驗設定（限時疾答・進級闖關制）</div>
       <div style="margin-bottom:14px;">
         <strong>選擇測驗篇章：</strong>
         <select id="examPassageSelect"></select>
       </div>
-      <div style="margin-bottom:8px;"><strong>選擇挑戰等級（滿分 100 分，第 4 級達 80 分可解鎖比較題終極挑戰）：</strong></div>
-      <div class="level-grid">
-        <button class="big-btn" data-level="1">第一級（難度 1 級）</button>
-        <button class="big-btn" data-level="2">第二級（難度 2 級）</button>
-        <button class="big-btn" data-level="3">第三級（難度 3 級）</button>
-        <button class="big-btn primary" data-level="4">第四級（難度 4 級）</button>
-      </div>
-      <div style="margin-top:16px;">
+      <table class="rule-table">
+        <thead>
+          <tr>
+            <th>關卡</th>
+            <th>題數</th>
+            <th>每題限時</th>
+            <th>每題分數</th>
+            <th>關卡滿分</th>
+            <th>晉級門檻</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>第 1 關</td><td>5 題</td><td>25 秒</td><td>2 分</td><td>10 分</td><td>≥ 6 分（答對 3 題）</td></tr>
+          <tr><td>第 2 關</td><td>5 題</td><td>20 秒</td><td>4 分</td><td>20 分</td><td>≥ 12 分（答對 3 題）</td></tr>
+          <tr><td>第 3 關</td><td>5 題</td><td>18 秒</td><td>8 分</td><td>40 分</td><td>≥ 24 分（答對 3 題）</td></tr>
+          <tr><td>第 4 關</td><td>3 題</td><td>15 秒</td><td>10 分</td><td>30 分</td><td>四關總分 ≥ 80 解鎖比較題</td></tr>
+        </tbody>
+      </table>
+      <div style="display:flex; gap:12px;">
+        <button class="big-btn primary" id="btnStartExam">從第 1 關開始闖關</button>
         <button class="big-btn" id="btnExamBack">返回首頁</button>
       </div>
     </div>
@@ -355,10 +387,11 @@
 
     <!-- 作答畫面 -->
     <div id="quizView" class="card hidden">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
         <strong id="quizModeTitle">每日快測</strong>
+        <span id="quizScoreTag" style="color:var(--ok); font-weight:bold;"></span>
         <span id="quizProgress">1 / 5</span>
-        <span id="quizTimer"></span>
+        <span id="quizTimer" class="timer-badge hidden"></span>
       </div>
       <div id="quizPassageTag" style="color:var(--accent); font-size:0.9rem; margin-bottom:6px;"></div>
       <div id="quizQuestionText" style="font-size:1.25rem; font-weight:bold; line-height:1.5;"></div>
@@ -393,6 +426,14 @@
       '《岳陽樓記》'
     ];
 
+    var EXAM_LEVEL_CONFIG = {
+      1: { label: '第1關', count: 5, timePerQ: 25, pointsPerQ: 2, passScore: 6 },
+      2: { label: '第2關', count: 5, timePerQ: 20, pointsPerQ: 4, passScore: 12 },
+      3: { label: '第3關', count: 5, timePerQ: 18, pointsPerQ: 8, passScore: 24 },
+      4: { label: '第4關', count: 3, timePerQ: 15, pointsPerQ: 10, passScore: 0 },
+      5: { label: '終極挑戰', count: 3, timePerQ: 20, pointsPerQ: 0, passScore: 0 }
+    };
+
     var GAME_MODES = ['科舉闖關', '字詞配對', '水墨翻牌', '限時疾答', '詞海尋蹤', '連擊擂台', '詩詞填空'];
     var selectedGameMode = '連擊擂台';
 
@@ -405,12 +446,15 @@
         mode: 'daily',
         level: 1,
         levelLabel: '',
+        passage: '綜合題目',
         list: [],
         index: 0,
-        score: 0,
-        passage: '綜合題目',
+        score: 0,          // 本關/本次得分
+        totalExamScore: 0, // 計分測驗四關累積總分
+        highestLevel: '第1關',
         timerId: null,
-        timeLeft: 60
+        timeLeft: 0,
+        answered: false
       }
     };
 
@@ -430,6 +474,12 @@
       document.getElementById('btnOpenGame').addEventListener('click', function() { showView('gameSetupView'); });
       document.getElementById('btnStartDaily').addEventListener('click', startDailyQuiz);
       document.getElementById('btnOpenExam').addEventListener('click', openExamSetup);
+      document.getElementById('btnStartExam').addEventListener('click', function() {
+        var passage = document.getElementById('examPassageSelect').value;
+        appState.quiz.totalExamScore = 0;
+        appState.quiz.highestLevel = '第1關';
+        startExamLevel(1, passage);
+      });
       document.getElementById('btnExamBack').addEventListener('click', function() { showView('homeView'); });
       document.getElementById('btnGameBack').addEventListener('click', function() { showView('homeView'); });
       document.getElementById('btnStartGame').addEventListener('click', startCustomGame);
@@ -439,12 +489,6 @@
       document.getElementById('btnTypeClear').addEventListener('click', function() { toggleAllPills('typePills', false); });
       document.getElementById('nextBtn').addEventListener('click', nextQuestion);
       document.getElementById('btnQuitQuiz').addEventListener('click', quitQuiz);
-
-      document.querySelectorAll('#examSetupView [data-level]').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-          startExam(Number(btn.getAttribute('data-level')), false);
-        });
-      });
     }
 
     function populateStandardPassages() {
@@ -624,23 +668,27 @@
         list: pool.slice(0, Math.min(5, pool.length)),
         index: 0,
         score: 0,
+        totalExamScore: 0,
+        highestLevel: '',
         timerId: null,
-        timeLeft: 0
+        timeLeft: 0,
+        answered: false
       };
       document.getElementById('quizModeTitle').textContent = '每日快測（每題 20 分，滿分 100 分）';
-      document.getElementById('quizTimer').textContent = '';
+      document.getElementById('quizScoreTag').textContent = '得分：0';
+      document.getElementById('quizTimer').classList.add('hidden');
       showView('quizView');
       renderQuestion();
     }
 
-    function startExam(level, isChallenge) {
-      var passage = document.getElementById('examPassageSelect').value;
+    function startExamLevel(level, passage) {
+      var cfg = EXAM_LEVEL_CONFIG[level];
       var pool = appState.questions.filter(function(q) { return matchPassage(q.passage, passage); });
-      if (isChallenge) {
+      if (level === 5) {
         var compPool = pool.filter(function(q) { return q.isComparison; });
         pool = compPool.length > 0 ? compPool : pool;
       } else {
-        var levelPool = pool.filter(function(q) { return Number(q.difficulty) === Number(level); });
+        var levelPool = pool.filter(function(q) { return Number(q.difficulty) === level; });
         if (levelPool.length > 0) pool = levelPool;
       }
       if (pool.length === 0) pool = appState.questions.slice();
@@ -650,31 +698,18 @@
       }
 
       pool.sort(function() { return Math.random() - 0.5; });
-      var count = isChallenge ? Math.min(5, pool.length) : Math.min(10, pool.length);
+      appState.quiz.mode = 'exam';
+      appState.quiz.level = level;
+      appState.quiz.levelLabel = cfg.label;
+      appState.quiz.highestLevel = cfg.label;
+      appState.quiz.passage = passage;
+      appState.quiz.list = pool.slice(0, Math.min(cfg.count, pool.length));
+      appState.quiz.index = 0;
+      appState.quiz.score = 0;
 
-      appState.quiz = {
-        mode: 'exam',
-        level: isChallenge ? 5 : level,
-        levelLabel: isChallenge ? '終極挑戰-比較題' : ('第' + level + '級'),
-        passage: passage,
-        list: pool.slice(0, count),
-        index: 0,
-        score: 0,
-        timerId: null,
-        timeLeft: 60
-      };
-      document.getElementById('quizModeTitle').textContent = isChallenge
-        ? '計分測驗 - 終極挑戰（比較題）'
-        : ('計分測驗 - 第 ' + level + ' 級（限時疾答）');
-      document.getElementById('quizTimer').textContent = '剩餘：60 秒';
-
-      clearInterval(appState.quiz.timerId);
-      appState.quiz.timerId = setInterval(function() {
-        appState.quiz.timeLeft--;
-        document.getElementById('quizTimer').textContent = '剩餘：' + appState.quiz.timeLeft + ' 秒';
-        if (appState.quiz.timeLeft <= 0) finishQuiz();
-      }, 1000);
-
+      document.getElementById('quizModeTitle').textContent = '計分測驗 - ' + cfg.label + (level <= 4 ? ('（每題 ' + cfg.pointsPerQ + ' 分）') : '（比較題）');
+      document.getElementById('quizScoreTag').textContent = '累積總分：' + appState.quiz.totalExamScore;
+      document.getElementById('quizTimer').classList.remove('hidden');
       showView('quizView');
       renderQuestion();
     }
@@ -706,16 +741,54 @@
         list: pool.slice(0, Math.min(10, pool.length)),
         index: 0,
         score: 0,
+        totalExamScore: 0,
+        highestLevel: '',
         timerId: null,
-        timeLeft: 0
+        timeLeft: 0,
+        answered: false
       };
       document.getElementById('quizModeTitle').textContent = '小遊戲 - ' + selectedGameMode;
-      document.getElementById('quizTimer').textContent = '';
+      document.getElementById('quizScoreTag').textContent = '得分：0';
+      document.getElementById('quizTimer').classList.add('hidden');
       showView('quizView');
       renderQuestion();
     }
 
+    function startQuestionTimer() {
+      clearInterval(appState.quiz.timerId);
+      if (appState.quiz.mode !== 'exam') return;
+
+      var cfg = EXAM_LEVEL_CONFIG[appState.quiz.level];
+      appState.quiz.timeLeft = cfg.timePerQ;
+      var timerEl = document.getElementById('quizTimer');
+      timerEl.classList.remove('hidden', 'urgent');
+      timerEl.textContent = '剩餘：' + appState.quiz.timeLeft + ' 秒';
+
+      appState.quiz.timerId = setInterval(function() {
+        appState.quiz.timeLeft--;
+        timerEl.textContent = '剩餘：' + appState.quiz.timeLeft + ' 秒';
+        if (appState.quiz.timeLeft <= 5) {
+          timerEl.classList.add('urgent');
+        }
+        if (appState.quiz.timeLeft <= 0) {
+          clearInterval(appState.quiz.timerId);
+          if (!appState.quiz.answered) {
+            handleTimeout();
+          }
+        }
+      }, 1000);
+    }
+
+    function handleTimeout() {
+      appState.quiz.answered = true;
+      var q = appState.quiz.list[appState.quiz.index];
+      document.querySelectorAll('#quizOptions .opt-btn').forEach(function(b) { b.disabled = true; });
+      document.getElementById('quizFeedback').textContent = '⏰ 時間到！正確答案是 ' + q.answer + '。' + (q.explanation || '');
+      document.getElementById('nextBtn').classList.remove('hidden');
+    }
+
     function renderQuestion() {
+      appState.quiz.answered = false;
       var q = appState.quiz.list[appState.quiz.index];
       document.getElementById('quizProgress').textContent = (appState.quiz.index + 1) + ' / ' + appState.quiz.list.length;
       document.getElementById('quizPassageTag').textContent = '【' + q.passage + '】' + q.type + ' (Lv.' + q.difficulty + ')';
@@ -733,18 +806,33 @@
         btn.addEventListener('click', function() { selectAnswer(letters[i], btn, q); });
         optsDiv.appendChild(btn);
       });
+
+      startQuestionTimer();
     }
 
     function selectAnswer(choice, btn, q) {
+      if (appState.quiz.answered) return;
+      appState.quiz.answered = true;
+      clearInterval(appState.quiz.timerId);
+
       document.querySelectorAll('#quizOptions .opt-btn').forEach(function(b) { b.disabled = true; });
       var isCorrect = choice === q.answer;
       if (isCorrect) {
         btn.classList.add('correct');
-        var perQ = appState.quiz.mode === 'daily'
-          ? 20
-          : Math.round(100 / appState.quiz.list.length);
+        var perQ = 0;
+        if (appState.quiz.mode === 'daily') {
+          perQ = 20;
+        } else if (appState.quiz.mode === 'exam') {
+          perQ = EXAM_LEVEL_CONFIG[appState.quiz.level].pointsPerQ;
+          appState.quiz.totalExamScore += perQ;
+        } else {
+          perQ = 10;
+        }
         appState.quiz.score += perQ;
-        document.getElementById('quizFeedback').textContent = '✅ 答對了！+' + perQ + ' 分 ' + (q.explanation || '');
+        document.getElementById('quizScoreTag').textContent = appState.quiz.mode === 'exam'
+          ? ('累積總分：' + appState.quiz.totalExamScore)
+          : ('得分：' + appState.quiz.score);
+        document.getElementById('quizFeedback').textContent = '✅ 答對了！' + (perQ > 0 ? ('+' + perQ + ' 分 ') : '') + (q.explanation || '');
       } else {
         btn.classList.add('wrong');
         document.getElementById('quizFeedback').textContent = '❌ 正確答案是 ' + q.answer + '。' + (q.explanation || '');
@@ -755,26 +843,64 @@
     function nextQuestion() {
       appState.quiz.index++;
       if (appState.quiz.index >= appState.quiz.list.length) {
-        finishQuiz();
+        finishRound();
       } else {
         renderQuestion();
       }
     }
 
-    function finishQuiz() {
+    function finishRound() {
       clearInterval(appState.quiz.timerId);
       var mode = appState.quiz.mode;
-      var score = Math.min(100, appState.quiz.score);
-      var passage = appState.quiz.passage;
-      var level = appState.quiz.level;
-      var levelLabel = appState.quiz.levelLabel;
 
       if (mode === 'game') {
-        alert('小遊戲結束！本次得分：' + score);
+        alert('小遊戲結束！本次得分：' + appState.quiz.score);
         showView('homeView');
         return;
       }
 
+      if (mode === 'daily') {
+        submitScoreToSheet('daily', Math.min(100, appState.quiz.score), appState.quiz.passage, '');
+        return;
+      }
+
+      // 計分測驗進級制判斷
+      var lv = appState.quiz.level;
+      var cfg = EXAM_LEVEL_CONFIG[lv];
+      if (lv <= 3) {
+        if (appState.quiz.score >= cfg.passScore) {
+          alert('🎉 恭喜通過' + cfg.label + '！
+本關得分：' + appState.quiz.score + '
+累積總分：' + appState.quiz.totalExamScore + '
+即將進入第 ' + (lv + 1) + ' 關！');
+          startExamLevel(lv + 1, appState.quiz.passage);
+          return;
+        } else {
+          alert('挑戰止步於' + cfg.label + '（未達晉級門檻 ' + cfg.passScore + ' 分）。
+最終累積總分：' + appState.quiz.totalExamScore + ' 分');
+          submitScoreToSheet('exam', appState.quiz.totalExamScore, appState.quiz.passage, appState.quiz.highestLevel);
+          return;
+        }
+      } else if (lv === 4) {
+        var finalTotal = Math.min(100, appState.quiz.totalExamScore);
+        if (finalTotal >= 80) {
+          if (confirm('🏆 恭喜完成第 4 關！總分達到 ' + finalTotal + ' / 100 分（≥80分）！
+是否立即進入「終極挑戰（比較題）」？')) {
+            startExamLevel(5, appState.quiz.passage);
+            return;
+          }
+        } else {
+          alert('已完成全部 4 關！最終總分：' + finalTotal + ' / 100 分');
+        }
+        submitScoreToSheet('exam', finalTotal, appState.quiz.passage, '第4關');
+      } else if (lv === 5) {
+        alert('🎉 終極挑戰完成！
+最終總分：' + Math.min(100, appState.quiz.totalExamScore) + ' / 100 分');
+        submitScoreToSheet('exam', Math.min(100, appState.quiz.totalExamScore), appState.quiz.passage, '終極挑戰');
+      }
+    }
+
+    function submitScoreToSheet(mode, score, passage, levelLabel) {
       var stu = appState.students.find(function(s) { return s.email === appState.currentEmail; });
       var chiName = stu ? stu.chiName : appState.currentEmail;
 
@@ -798,15 +924,9 @@
           renderLeaderboardAndMarquee();
           renderUserStats();
           if (mode === 'daily') {
-            alert('每日快測完成！\n快測得分：+' + score + ' / 100\n本月連續登入：' + result.streakDays + ' 天（登入加分：+' + result.loginBonus + '）');
-          } else {
-            alert('計分測驗完成！本次得分：' + score + ' / 100');
-            if (level === 4 && score >= 80) {
-              if (confirm('🎉 恭喜你在第四級取得 80 分或以上！是否立即進入「終極挑戰（比較題）」？')) {
-                startExam(5, true);
-                return;
-              }
-            }
+            alert('每日快測完成！
+快測得分：+' + score + ' / 100
+本月連續登入：' + result.streakDays + ' 天（登入加分：+' + result.loginBonus + '）');
           }
         } else {
           alert('寫入成績失敗：' + result.message);
