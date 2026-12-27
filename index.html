@@ -141,4 +141,695 @@
       gap: 16px;
     }
     @media (max-width: 720px) {
-      .bottom
+      .bottom-grid { grid-template-columns: 1fr; }
+    }
+    .section-title {
+      font-size: 1.15rem;
+      font-weight: bold;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 6px;
+      margin: 0 0 12px;
+    }
+    .score-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .lb-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .lb-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .lb-list li {
+      padding: 6px 8px;
+      border-bottom: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .hidden { display: none !important; }
+    .quiz-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    @media (max-width: 600px) { .quiz-options { grid-template-columns: 1fr; } }
+    .opt-btn {
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      text-align: left;
+      transition: 0.15s;
+    }
+    .opt-btn:hover { background: #f2ece1; }
+    .opt-btn.correct { background: #d9f2e1; border-color: var(--ok); }
+    .opt-btn.wrong { background: #fadbd8; border-color: var(--accent); }
+    .status-bar {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: right;
+      margin-bottom: 8px;
+    }
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 16px;
+    }
+    .pill {
+      padding: 7px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 14px 0;
+    }
+    @media (max-width: 600px) { .level-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <div class="marquee-bar">
+    <div class="marquee-track" id="marqueeText">
+      正在同步 Google Sheet 最新排行榜...
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="status-bar" id="syncStatus">連線狀態：初始化中...</div>
+
+    <!-- 主畫面 -->
+    <div id="homeView">
+      <div class="header-grid">
+        <div class="card">
+          <div style="font-weight:bold;">個人資料</div>
+          <select id="studentSelect">
+            <option value="">-- 請選取你的學校電郵 --</option>
+          </select>
+        </div>
+
+        <div class="title-box">
+          <h1>DSE 閱讀 5** 闖關</h1>
+        </div>
+
+        <div class="card streak-box">
+          <div>本月連續登入日數</div>
+          <div class="streak-num"><span id="streakDays">0</span> 天</div>
+        </div>
+      </div>
+
+      <div class="action-grid">
+        <div>
+          <button class="big-btn" id="btnOpenGame">小遊戲</button>
+        </div>
+        <div>
+          <button class="big-btn primary" id="btnStartDaily">每日快測</button>
+          <select id="dailyPassageSelect">
+            <option value="綜合題目">綜合題目 (Default)</option>
+          </select>
+        </div>
+        <div>
+          <button class="big-btn" id="btnOpenExam">計分測驗</button>
+        </div>
+      </div>
+
+      <div class="bottom-grid">
+        <div class="card">
+          <div class="section-title">本月每日快測積分（每月重設）</div>
+          <div class="score-row">
+            <span>連續登入得分</span>
+            <strong id="myLoginScore">0</strong>
+          </div>
+          <div class="score-row">
+            <span>每日快測得分</span>
+            <strong id="myDailyScore">0</strong>
+          </div>
+          <div class="section-title" style="margin-top:16px;">計分測驗積分</div>
+          <div class="score-row">
+            <span>計分測驗總分</span>
+            <strong id="myExamScore">0</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">積分排行榜 (Top 3)</div>
+          <div class="lb-split">
+            <div>
+              <div style="font-weight:bold; margin-bottom:6px;">每日快測</div>
+              <ol class="lb-list" id="dailyLbList">
+                <li>1. —</li><li>2. —</li><li>3. —</li>
+              </ol>
+            </div>
+            <div>
+              <div style="font-weight:bold; margin-bottom:6px;">計分測驗</div>
+              <ol class="lb-list" id="examLbList">
+                <li>1. —</li><li>2. —</li><li>3. —</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 計分測驗設定頁 -->
+    <div id="examSetupView" class="card hidden">
+      <div class="section-title">計分測驗設定（限時疾答）</div>
+      <div style="margin-bottom:14px;">
+        <strong>選擇測驗篇章：</strong>
+        <select id="examPassageSelect"></select>
+      </div>
+      <div style="margin-bottom:8px;"><strong>選擇挑戰等級（滿分 100 分，第 4 級達 80 分可解鎖比較題終極挑戰）：</strong></div>
+      <div class="level-grid">
+        <button class="big-btn" data-level="1">第一級（難度 1 級）</button>
+        <button class="big-btn" data-level="2">第二級（難度 2 級）</button>
+        <button class="big-btn" data-level="3">第三級（難度 3 級）</button>
+        <button class="big-btn primary" data-level="4">第四級（難度 4 級）</button>
+      </div>
+      <div style="margin-top:16px;">
+        <button class="big-btn" id="btnExamBack">返回首頁</button>
+      </div>
+    </div>
+
+    <!-- 小遊戲設定頁 -->
+    <div id="gameSetupView" class="card hidden">
+      <div class="section-title">小遊戲設定</div>
+      <div><strong>遊戲類別（單選）：</strong></div>
+      <div class="pill-group" id="gameModePills"></div>
+
+      <div><strong>選擇篇章（多選）：</strong>
+        <button id="btnPassageAll">全選</button>
+        <button id="btnPassageClear">清除</button>
+      </div>
+      <div class="pill-group" id="passagePills"></div>
+
+      <div><strong>選擇題型（多選）：</strong>
+        <button id="btnTypeAll">全選</button>
+        <button id="btnTypeClear">清除</button>
+      </div>
+      <div class="pill-group" id="typePills"></div>
+
+      <div style="display:flex; gap:12px; margin-top:16px;">
+        <button class="big-btn primary" id="btnStartGame">開始遊戲</button>
+        <button class="big-btn" id="btnGameBack">返回首頁</button>
+      </div>
+    </div>
+
+    <!-- 作答畫面 -->
+    <div id="quizView" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <strong id="quizModeTitle">每日快測</strong>
+        <span id="quizProgress">1 / 5</span>
+        <span id="quizTimer"></span>
+      </div>
+      <div id="quizPassageTag" style="color:var(--accent); font-size:0.9rem; margin-bottom:6px;"></div>
+      <div id="quizQuestionText" style="font-size:1.25rem; font-weight:bold; line-height:1.5;"></div>
+      <div class="quiz-options" id="quizOptions"></div>
+      <div id="quizFeedback" style="margin-top:14px; font-weight:bold;"></div>
+      <div style="margin-top:18px; display:flex; gap:12px;">
+        <button id="nextBtn" class="big-btn primary hidden">下一題</button>
+        <button id="btnQuitQuiz" class="big-btn">返回首頁</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var GAS_API_URL = 'https://script.google.com/macros/s/AKfycbx6G-_ssqzHPZEsEYJEQNPX6ttUqbPVdKmdSJkMap_BR_f6I3OqCeAIx_g15MtUVWM3/exec';
+
+    var STANDARD_PASSAGES = [
+      '《六國論》',
+      '《出師表》',
+      '《師說》',
+      '《逍遙遊》',
+      '《魚我所欲也》',
+      '《勸學》',
+      '《詞三首·念奴嬌》',
+      '《詞三首·青玉案》',
+      '《詞三首·聲聲慢》',
+      '《詩三首·山居秋暝》',
+      '《詩三首·登樓》',
+      '《詩三首·月下獨酌》',
+      '《廉頗藺相如列傳》',
+      '《論仁、論孝、論君子》',
+      '《始得西山宴遊記》',
+      '《岳陽樓記》'
+    ];
+
+    var GAME_MODES = ['科舉闖關', '字詞配對', '水墨翻牌', '限時疾答', '詞海尋蹤', '連擊擂台', '詩詞填空'];
+    var selectedGameMode = '連擊擂台';
+
+    var appState = {
+      students: [],
+      questions: [],
+      leaderboard: { allStats: [], dailyTop3: [], examTop3: [] },
+      currentEmail: '',
+      quiz: {
+        mode: 'daily',
+        level: 1,
+        levelLabel: '',
+        list: [],
+        index: 0,
+        score: 0,
+        passage: '綜合題目',
+        timerId: null,
+        timeLeft: 60
+      }
+    };
+
+    try {
+      appState.currentEmail = localStorage.getItem('dse_student_email') || '';
+    } catch (e) {
+      appState.currentEmail = '';
+    }
+
+    function bindEvents() {
+      document.getElementById('studentSelect').addEventListener('change', function(e) {
+        appState.currentEmail = e.target.value;
+        try { localStorage.setItem('dse_student_email', appState.currentEmail); } catch (err) {}
+        renderUserStats();
+      });
+
+      document.getElementById('btnOpenGame').addEventListener('click', function() { showView('gameSetupView'); });
+      document.getElementById('btnStartDaily').addEventListener('click', startDailyQuiz);
+      document.getElementById('btnOpenExam').addEventListener('click', openExamSetup);
+      document.getElementById('btnExamBack').addEventListener('click', function() { showView('homeView'); });
+      document.getElementById('btnGameBack').addEventListener('click', function() { showView('homeView'); });
+      document.getElementById('btnStartGame').addEventListener('click', startCustomGame);
+      document.getElementById('btnPassageAll').addEventListener('click', function() { toggleAllPills('passagePills', true); });
+      document.getElementById('btnPassageClear').addEventListener('click', function() { toggleAllPills('passagePills', false); });
+      document.getElementById('btnTypeAll').addEventListener('click', function() { toggleAllPills('typePills', true); });
+      document.getElementById('btnTypeClear').addEventListener('click', function() { toggleAllPills('typePills', false); });
+      document.getElementById('nextBtn').addEventListener('click', nextQuestion);
+      document.getElementById('btnQuitQuiz').addEventListener('click', quitQuiz);
+
+      document.querySelectorAll('#examSetupView [data-level]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          startExam(Number(btn.getAttribute('data-level')), false);
+        });
+      });
+    }
+
+    function populateStandardPassages() {
+      var dailySel = document.getElementById('dailyPassageSelect');
+      dailySel.innerHTML = '<option value="綜合題目">綜合題目 (Default)</option>';
+      STANDARD_PASSAGES.forEach(function(p) {
+        var opt = document.createElement('option');
+        opt.value = p;
+        opt.textContent = p;
+        dailySel.appendChild(opt);
+      });
+
+      var examSel = document.getElementById('examPassageSelect');
+      examSel.innerHTML = '<option value="綜合題目">綜合題目</option>';
+      STANDARD_PASSAGES.forEach(function(p) {
+        var opt = document.createElement('option');
+        opt.value = p;
+        opt.textContent = p;
+        examSel.appendChild(opt);
+      });
+
+      var pWrap = document.getElementById('passagePills');
+      pWrap.innerHTML = '';
+      STANDARD_PASSAGES.forEach(function(p) {
+        var btn = document.createElement('button');
+        btn.className = 'pill active';
+        btn.textContent = p;
+        btn.addEventListener('click', function() { btn.classList.toggle('active'); });
+        pWrap.appendChild(btn);
+      });
+    }
+
+    function initGameModePills() {
+      var wrap = document.getElementById('gameModePills');
+      wrap.innerHTML = '';
+      GAME_MODES.forEach(function(m) {
+        var btn = document.createElement('button');
+        btn.className = 'pill' + (m === selectedGameMode ? ' active' : '');
+        btn.textContent = m;
+        btn.addEventListener('click', function() {
+          selectedGameMode = m;
+          Array.prototype.forEach.call(wrap.children, function(c) { c.classList.remove('active'); });
+          btn.classList.add('active');
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function toggleAllPills(containerId, active) {
+      document.querySelectorAll('#' + containerId + ' .pill').forEach(function(p) {
+        p.classList.toggle('active', active);
+      });
+    }
+
+    function syncWithGoogleSheet() {
+      var statusEl = document.getElementById('syncStatus');
+      statusEl.textContent = '正在從 Google Sheet 同步最新資料...';
+      fetch(GAS_API_URL, { method: 'GET', cache: 'no-store' })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          if (data.status === 'success') {
+            appState.students = data.students || [];
+            appState.questions = data.questions || [];
+            appState.leaderboard = data.leaderboard || { allStats: [], dailyTop3: [], examTop3: [] };
+            populateStudentsAndTypes();
+            renderLeaderboardAndMarquee();
+            renderUserStats();
+            statusEl.textContent = '同步完成：' + new Date().toLocaleTimeString('zh-HK');
+          } else {
+            statusEl.textContent = '同步失敗：' + (data.message || '未知錯誤');
+          }
+        })
+        .catch(function(err) {
+          statusEl.textContent = '無法連線至 Google Sheet API（' + err.message + '）';
+        });
+    }
+
+    function populateStudentsAndTypes() {
+      var stuSel = document.getElementById('studentSelect');
+      stuSel.innerHTML = '<option value="">-- 請選取你的學校電郵 --</option>';
+      appState.students.forEach(function(s) {
+        var opt = document.createElement('option');
+        opt.value = s.email;
+        opt.textContent = s.chiName + ' (' + s.className + ') - ' + s.email;
+        if (s.email === appState.currentEmail) opt.selected = true;
+        stuSel.appendChild(opt);
+      });
+
+      var typeList = [];
+      appState.questions.forEach(function(q) {
+        if (q.type && !/raw[_\s]*data/i.test(q.type) && typeList.indexOf(q.type) === -1) {
+          typeList.push(q.type);
+        }
+      });
+
+      var tWrap = document.getElementById('typePills');
+      tWrap.innerHTML = '';
+      typeList.forEach(function(t) {
+        var btn = document.createElement('button');
+        btn.className = 'pill active';
+        btn.textContent = t;
+        btn.addEventListener('click', function() { btn.classList.toggle('active'); });
+        tWrap.appendChild(btn);
+      });
+    }
+
+    function renderUserStats() {
+      var stat = (appState.leaderboard.allStats || []).find(function(s) {
+        return s.email === appState.currentEmail;
+      });
+      document.getElementById('streakDays').textContent = stat ? stat.streakDays : 0;
+      document.getElementById('myLoginScore').textContent = stat ? stat.dailyLoginScore : 0;
+      document.getElementById('myDailyScore').textContent = stat ? stat.dailyQuizScore : 0;
+      document.getElementById('myExamScore').textContent = stat ? stat.examScore : 0;
+    }
+
+    function renderLeaderboardAndMarquee() {
+      var dailyTop3 = appState.leaderboard.dailyTop3 || [];
+      var examTop3 = appState.leaderboard.examTop3 || [];
+
+      document.getElementById('dailyLbList').innerHTML = [0, 1, 2].map(function(i) {
+        var item = dailyTop3[i];
+        return '<li><span>' + (i + 1) + '. ' + (item ? item.chiName : '—') + '</span><strong>' + (item ? item.dailyTotal : '') + '</strong></li>';
+      }).join('');
+
+      document.getElementById('examLbList').innerHTML = [0, 1, 2].map(function(i) {
+        var item = examTop3[i];
+        return '<li><span>' + (i + 1) + '. ' + (item ? item.chiName : '—') + '</span><strong>' + (item ? item.examScore : '') + '</strong></li>';
+      }).join('');
+
+      var dTop = dailyTop3[0] ? (dailyTop3[0].chiName + ' (' + dailyTop3[0].dailyTotal + '分)') : '從缺';
+      var eTop = examTop3[0] ? (examTop3[0].chiName + ' (' + examTop3[0].examScore + '分)') : '從缺';
+      document.getElementById('marqueeText').textContent =
+        '🏆 每日快測榜首 Top 1：' + dTop + '　｜　👑 計分測驗榜首 Top 1：' + eTop + '　｜　每月連續登入分數階梯遞增！';
+    }
+
+    function showView(id) {
+      ['homeView', 'examSetupView', 'gameSetupView', 'quizView'].forEach(function(v) {
+        document.getElementById(v).classList.toggle('hidden', v !== id);
+      });
+    }
+
+    function openExamSetup() {
+      if (!appState.currentEmail) {
+        alert('請先在首頁左上角選取你的學校電郵！');
+        return;
+      }
+      showView('examSetupView');
+    }
+
+    function matchPassage(qPassage, target) {
+      if (target === '綜合題目') return true;
+      var safeP = String(qPassage || '');
+      var cleanTarget = target.replace(/[《》·]/g, '').replace(/詩三首|詞三首/g, '');
+      return safeP.indexOf(target) !== -1 || (cleanTarget.length >= 2 && safeP.indexOf(cleanTarget) !== -1);
+    }
+
+    function startDailyQuiz() {
+      if (!appState.currentEmail) {
+        alert('請先在首頁左上角選取你的學校電郵！');
+        return;
+      }
+      var passage = document.getElementById('dailyPassageSelect').value;
+      var pool = appState.questions.filter(function(q) { return matchPassage(q.passage, passage); });
+      if (pool.length === 0) pool = appState.questions.slice();
+      if (pool.length === 0) {
+        alert('題目庫暫時沒有題目。');
+        return;
+      }
+
+      pool.sort(function() { return Math.random() - 0.5; });
+      appState.quiz = {
+        mode: 'daily',
+        level: 0,
+        levelLabel: '',
+        passage: passage,
+        list: pool.slice(0, Math.min(5, pool.length)),
+        index: 0,
+        score: 0,
+        timerId: null,
+        timeLeft: 0
+      };
+      document.getElementById('quizModeTitle').textContent = '每日快測（每題 20 分，滿分 100 分）';
+      document.getElementById('quizTimer').textContent = '';
+      showView('quizView');
+      renderQuestion();
+    }
+
+    function startExam(level, isChallenge) {
+      var passage = document.getElementById('examPassageSelect').value;
+      var pool = appState.questions.filter(function(q) { return matchPassage(q.passage, passage); });
+      if (isChallenge) {
+        var compPool = pool.filter(function(q) { return q.isComparison; });
+        pool = compPool.length > 0 ? compPool : pool;
+      } else {
+        var levelPool = pool.filter(function(q) { return Number(q.difficulty) === Number(level); });
+        if (levelPool.length > 0) pool = levelPool;
+      }
+      if (pool.length === 0) pool = appState.questions.slice();
+      if (pool.length === 0) {
+        alert('找不到符合條件的題目。');
+        return;
+      }
+
+      pool.sort(function() { return Math.random() - 0.5; });
+      var count = isChallenge ? Math.min(5, pool.length) : Math.min(10, pool.length);
+
+      appState.quiz = {
+        mode: 'exam',
+        level: isChallenge ? 5 : level,
+        levelLabel: isChallenge ? '終極挑戰-比較題' : ('第' + level + '級'),
+        passage: passage,
+        list: pool.slice(0, count),
+        index: 0,
+        score: 0,
+        timerId: null,
+        timeLeft: 60
+      };
+      document.getElementById('quizModeTitle').textContent = isChallenge
+        ? '計分測驗 - 終極挑戰（比較題）'
+        : ('計分測驗 - 第 ' + level + ' 級（限時疾答）');
+      document.getElementById('quizTimer').textContent = '剩餘：60 秒';
+
+      clearInterval(appState.quiz.timerId);
+      appState.quiz.timerId = setInterval(function() {
+        appState.quiz.timeLeft--;
+        document.getElementById('quizTimer').textContent = '剩餘：' + appState.quiz.timeLeft + ' 秒';
+        if (appState.quiz.timeLeft <= 0) finishQuiz();
+      }, 1000);
+
+      showView('quizView');
+      renderQuestion();
+    }
+
+    function startCustomGame() {
+      var activePassages = Array.prototype.map.call(
+        document.querySelectorAll('#passagePills .pill.active'),
+        function(p) { return p.textContent; }
+      );
+      var activeTypes = Array.prototype.map.call(
+        document.querySelectorAll('#typePills .pill.active'),
+        function(p) { return p.textContent; }
+      );
+      var pool = appState.questions.filter(function(q) {
+        return activePassages.some(function(p) { return matchPassage(q.passage, p); }) &&
+               activeTypes.indexOf(q.type) !== -1;
+      });
+      if (pool.length === 0) {
+        alert('找不到符合條件的題目，請調整選項。');
+        return;
+      }
+
+      pool.sort(function() { return Math.random() - 0.5; });
+      appState.quiz = {
+        mode: 'game',
+        level: 0,
+        levelLabel: '',
+        passage: '自訂練習',
+        list: pool.slice(0, Math.min(10, pool.length)),
+        index: 0,
+        score: 0,
+        timerId: null,
+        timeLeft: 0
+      };
+      document.getElementById('quizModeTitle').textContent = '小遊戲 - ' + selectedGameMode;
+      document.getElementById('quizTimer').textContent = '';
+      showView('quizView');
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      var q = appState.quiz.list[appState.quiz.index];
+      document.getElementById('quizProgress').textContent = (appState.quiz.index + 1) + ' / ' + appState.quiz.list.length;
+      document.getElementById('quizPassageTag').textContent = '【' + q.passage + '】' + q.type + ' (Lv.' + q.difficulty + ')';
+      document.getElementById('quizQuestionText').textContent = q.question;
+      document.getElementById('quizFeedback').textContent = '';
+      document.getElementById('nextBtn').classList.add('hidden');
+
+      var optsDiv = document.getElementById('quizOptions');
+      optsDiv.innerHTML = '';
+      var letters = ['A', 'B', 'C', 'D'];
+      (q.options || []).forEach(function(optText, i) {
+        var btn = document.createElement('button');
+        btn.className = 'opt-btn';
+        btn.textContent = letters[i] + '. ' + optText;
+        btn.addEventListener('click', function() { selectAnswer(letters[i], btn, q); });
+        optsDiv.appendChild(btn);
+      });
+    }
+
+    function selectAnswer(choice, btn, q) {
+      document.querySelectorAll('#quizOptions .opt-btn').forEach(function(b) { b.disabled = true; });
+      var isCorrect = choice === q.answer;
+      if (isCorrect) {
+        btn.classList.add('correct');
+        var perQ = appState.quiz.mode === 'daily'
+          ? 20
+          : Math.round(100 / appState.quiz.list.length);
+        appState.quiz.score += perQ;
+        document.getElementById('quizFeedback').textContent = '✅ 答對了！+' + perQ + ' 分 ' + (q.explanation || '');
+      } else {
+        btn.classList.add('wrong');
+        document.getElementById('quizFeedback').textContent = '❌ 正確答案是 ' + q.answer + '。' + (q.explanation || '');
+      }
+      document.getElementById('nextBtn').classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+      appState.quiz.index++;
+      if (appState.quiz.index >= appState.quiz.list.length) {
+        finishQuiz();
+      } else {
+        renderQuestion();
+      }
+    }
+
+    function finishQuiz() {
+      clearInterval(appState.quiz.timerId);
+      var mode = appState.quiz.mode;
+      var score = Math.min(100, appState.quiz.score);
+      var passage = appState.quiz.passage;
+      var level = appState.quiz.level;
+      var levelLabel = appState.quiz.levelLabel;
+
+      if (mode === 'game') {
+        alert('小遊戲結束！本次得分：' + score);
+        showView('homeView');
+        return;
+      }
+
+      var stu = appState.students.find(function(s) { return s.email === appState.currentEmail; });
+      var chiName = stu ? stu.chiName : appState.currentEmail;
+
+      document.getElementById('quizFeedback').textContent = '正在將成績同步至 Google Sheet...';
+      fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          email: appState.currentEmail,
+          chiName: chiName,
+          mode: mode,
+          score: score,
+          passage: passage,
+          level: levelLabel
+        })
+      })
+      .then(function(res) { return res.json(); })
+      .then(function(result) {
+        if (result.status === 'success') {
+          appState.leaderboard = result.leaderboard;
+          renderLeaderboardAndMarquee();
+          renderUserStats();
+          if (mode === 'daily') {
+            alert('每日快測完成！\n快測得分：+' + score + ' / 100\n本月連續登入：' + result.streakDays + ' 天（登入加分：+' + result.loginBonus + '）');
+          } else {
+            alert('計分測驗完成！本次得分：' + score + ' / 100');
+            if (level === 4 && score >= 80) {
+              if (confirm('🎉 恭喜你在第四級取得 80 分或以上！是否立即進入「終極挑戰（比較題）」？')) {
+                startExam(5, true);
+                return;
+              }
+            }
+          }
+        } else {
+          alert('寫入成績失敗：' + result.message);
+        }
+        showView('homeView');
+      })
+      .catch(function() {
+        alert('無法連線至 Google Sheet 寫入成績。');
+        showView('homeView');
+      });
+    }
+
+    function quitQuiz() {
+      clearInterval(appState.quiz.timerId);
+      showView('homeView');
+    }
+
+    window.addEventListener('DOMContentLoaded', function() {
+      bindEvents();
+      initGameModePills();
+      populateStandardPassages();
+      syncWithGoogleSheet();
+    });
+  </script>
+</body>
+</html>
