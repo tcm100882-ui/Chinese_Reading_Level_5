@@ -592,6 +592,21 @@
           <tr><td>第 4 關</td><td>3 題</td><td>15 秒</td><td>10 分</td><td>30 分</td><td>四關總分 ≥ 80 解鎖比較題</td></tr>
         </tbody>
       </table>
+      <div style="background:var(--paper-dark); border-left:4px solid var(--gold); padding:12px 14px; border-radius:8px; margin-bottom:16px;">
+        <div style="font-weight:bold; margin-bottom:6px;">🎲 分數押注（可選・以現有計分測驗總分押注）</div>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+          <span>可用分數：<strong id="examAvailScore">0</strong> 分</span>
+          <label for="examBetInput">押注分數：</label>
+          <input id="examBetInput" type="number" min="0" value="0" style="width:110px; padding:6px 10px; border-radius:8px; border:1px solid var(--border); font-size:1rem;" />
+        </div>
+        <div style="font-size:0.88rem; color:var(--muted); line-height:1.6;">
+          • 只通第 1 關（未達第 2 關）：<strong>全失</strong>（扣除押注分）<br>
+          • 只通第 2 關（止步第 2 關）：<strong>失一半</strong>（扣除押注分 × 0.5）<br>
+          • 達到第 3 關：<strong>額外 +1 倍</strong>押注分<br>
+          • 達到第 4 關：<strong>額外 +1.5 倍</strong>押注分<br>
+          • 完成終極挑戰關：<strong>額外 +2 倍</strong>押注分
+        </div>
+      </div>
       <div style="display:flex; gap:12px;">
         <button class="big-btn primary" id="btnStartExam">從第 1 關開始闖關</button>
         <button class="big-btn" id="btnExamBack">返回首頁</button>
@@ -757,7 +772,7 @@
       <p id="mgStageDesc" style="color:var(--muted); line-height:1.7; margin-bottom:20px;"></p>
       <div style="display:flex; gap:12px;">
         <button class="big-btn primary" id="mgStageNextBtn">進入下一關</button>
-        <button class="big-btn" onclick="mgQuit()">返回首頁</button>
+        <button class="big-btn" id="mgStageHomeBtn" onclick="mgQuit()">返回首頁</button>
       </div>
     </div>
   </div>
@@ -830,7 +845,7 @@
       students: [], questions: [],
       leaderboard: { allStats: [], dailyTop3: [], examTop3: [], minigameBest: {} },
       currentEmail: '',
-      quiz: { mode: 'daily', level: 1, levelLabel: '', passage: '綜合題目', list: [], index: 0, score: 0, totalExamScore: 0, highestLevel: '第1關', timerId: null, timeLeft: 0, answered: false }
+      quiz: { mode: 'daily', level: 1, levelLabel: '', passage: '綜合題目', list: [], index: 0, score: 0, totalExamScore: 0, betAmount: 0, highestLevel: '第1關', timerId: null, timeLeft: 0, answered: false }
     };
     var mg = {
       mode: 'mg_exam', pool: [], cursor: 0, levelIdx: 0, qIdx: 0, levelCorrect: 0, totalScore: 0, streak: 0, maxStreak: 0,
@@ -892,6 +907,14 @@
       document.getElementById('btnOpenExam').addEventListener('click', openExamSetup);
       document.getElementById('btnStartExam').addEventListener('click', function() {
         var passage = document.getElementById('examPassageSelect').value;
+        var avail = getMyExamTotal();
+        var rawBet = Number(document.getElementById('examBetInput').value) || 0;
+        if (rawBet < 0) rawBet = 0;
+        if (rawBet > avail) {
+          alert('押注分數不能超過你目前的可用總分（' + avail + ' 分）！');
+          return;
+        }
+        appState.quiz.betAmount = Math.floor(rawBet);
         appState.quiz.totalExamScore = 0;
         appState.quiz.highestLevel = '第1關';
         startExamLevel(1, passage);
@@ -1060,8 +1083,18 @@
     }
 
     // ========== 每日快測 & 計分測驗（維持不變） ==========
+    function getMyExamTotal() {
+      var stat = (appState.leaderboard.allStats || []).find(function(s) { return s.email === appState.currentEmail; });
+      return stat ? Math.max(0, Number(stat.examScore) || 0) : 0;
+    }
+
     function openExamSetup() {
       if (!appState.currentEmail) { alert('請先在首頁左上角選取你的學校電郵！'); return; }
+      var avail = getMyExamTotal();
+      var availEl = document.getElementById('examAvailScore');
+      var betEl = document.getElementById('examBetInput');
+      if (availEl) availEl.textContent = avail;
+      if (betEl) { betEl.max = avail; betEl.value = 0; }
       showView('examSetupView');
     }
     function startDailyQuiz() {
@@ -1171,25 +1204,47 @@
           submitScoreToSheet('daily', Math.min(100, appState.quiz.score), appState.quiz.passage, '');
         } else {
           var lv = appState.quiz.level, cfg = EXAM_LEVEL_CONFIG[lv];
+          var bet = Number(appState.quiz.betAmount) || 0;
+          function calcBetDelta(reachedLevel, finishedChallenge) {
+            if (bet <= 0) return 0;
+            if (finishedChallenge) return Math.round(bet * 2);
+            if (reachedLevel === 4) return Math.round(bet * 1.5);
+            if (reachedLevel === 3) return Math.round(bet * 1);
+            if (reachedLevel === 2) return -Math.round(bet * 0.5);
+            return -bet;
+          }
+          function betSummaryText(delta) {
+            if (bet <= 0) return '';
+            if (delta >= 0) return '\n🎲 押注結算（押 ' + bet + ' 分）：+' + delta + ' 分';
+            return '\n🎲 押注結算（押 ' + bet + ' 分）：' + delta + ' 分';
+          }
+
           if (lv <= 3) {
             if (appState.quiz.score >= cfg.passScore) {
               alert('🎉 恭喜通過' + cfg.label + '！\n本關得分：' + appState.quiz.score + '\n累積總分：' + appState.quiz.totalExamScore + '\n即將進入第 ' + (lv + 1) + ' 關！');
               startExamLevel(lv + 1, appState.quiz.passage);
             } else {
-              alert('挑戰止步於' + cfg.label + '（未達晉級門檻 ' + cfg.passScore + ' 分）。\n最終累積總分：' + appState.quiz.totalExamScore + ' 分');
-              submitScoreToSheet('exam', appState.quiz.totalExamScore, appState.quiz.passage, appState.quiz.highestLevel);
+              var bDelta = calcBetDelta(lv, false);
+              var finalScore = appState.quiz.totalExamScore + bDelta;
+              alert('挑戰止步於' + cfg.label + '（未達晉級門檻 ' + cfg.passScore + ' 分）。\n答題得分：' + appState.quiz.totalExamScore + ' 分' + betSummaryText(bDelta) + '\n最終結算：' + finalScore + ' 分');
+              submitScoreToSheet('exam', finalScore, appState.quiz.passage, appState.quiz.highestLevel);
             }
           } else if (lv === 4) {
             var ft = Math.min(100, appState.quiz.totalExamScore);
             if (ft >= 80 && confirm('🏆 恭喜完成第 4 關！總分達到 ' + ft + ' / 100 分！\n是否立即進入「終極挑戰（比較題）」？')) {
               startExamLevel(5, appState.quiz.passage);
             } else {
-              alert('已完成全部 4 關！最終總分：' + ft + ' / 100 分');
-              submitScoreToSheet('exam', ft, appState.quiz.passage, '第4關');
+              var bDelta4 = calcBetDelta(4, false);
+              var finalScore4 = ft + bDelta4;
+              alert('已完成全部 4 關！\n答題得分：' + ft + ' / 100 分' + betSummaryText(bDelta4) + '\n最終結算：' + finalScore4 + ' 分');
+              submitScoreToSheet('exam', finalScore4, appState.quiz.passage, '第4關');
             }
           } else {
-            alert('🎉 終極挑戰完成！\n最終總分：' + Math.min(100, appState.quiz.totalExamScore) + ' / 100 分');
-            submitScoreToSheet('exam', Math.min(100, appState.quiz.totalExamScore), appState.quiz.passage, '終極挑戰');
+            var ft5 = Math.min(100, appState.quiz.totalExamScore);
+            var bDelta5 = calcBetDelta(5, true);
+            var finalScore5 = ft5 + bDelta5;
+            alert('🎉 終極挑戰完成！\n答題得分：' + ft5 + ' / 100 分' + betSummaryText(bDelta5) + '\n最終結算：' + finalScore5 + ' 分');
+            submitScoreToSheet('exam', finalScore5, appState.quiz.passage, '終極挑戰');
           }
         }
       } else {
@@ -1309,8 +1364,20 @@
       document.getElementById('mgStageTitle').textContent = title;
       document.getElementById('mgStageDesc').innerHTML = desc;
       var btn = document.getElementById('mgStageNextBtn');
-      btn.textContent = btnText;
-      btn.onclick = nextFn;
+      if (nextFn === mgQuit) {
+        btn.textContent = '🏆 龍虎榜';
+        btn.onclick = function() {
+          stopAllTimers();
+          showView('homeView');
+          setTimeout(function() {
+            var lb = document.getElementById('mgLbGrid');
+            if (lb) lb.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 120);
+        };
+      } else {
+        btn.textContent = btnText;
+        btn.onclick = nextFn;
+      }
       showView('mgStageView');
       if (nextFn === mgQuit && mg.totalScore > 0) {
         submitMiniGameScore(mg.mode, mg.totalScore);
