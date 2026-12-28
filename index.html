@@ -433,18 +433,25 @@
       background: #fff;
       border: 1.5px solid var(--border);
       border-radius: 8px;
-      padding: 8px 6px;
-      text-align: center;
+      padding: 10px 8px;
+      text-align: left;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      align-items: center;
-      min-height: 76px;
+      align-items: flex-start;
+      min-height: 84px;
+      word-break: break-word;
+      overflow-wrap: anywhere;
     }
     .grid-cell:hover { background: var(--paper-dark); }
-    .grid-cell .gc-term { font-size: 12.5px; font-weight: 900; color: var(--ink); margin-bottom: 4px; line-height: 1.25; }
-    .grid-cell .gc-meaning { font-size: 11.5px; color: var(--jade); font-weight: 600; line-height: 1.25; }
+    .grid-cell .gc-term { font-size: 13px; font-weight: 900; color: var(--ink); margin-bottom: 5px; line-height: 1.4; }
+    .grid-cell .gc-meaning { font-size: 12px; color: var(--jade); font-weight: 600; line-height: 1.4; }
+    @media (max-width: 640px) {
+      .grid-board { grid-template-columns: 1fr !important; }
+      .grid-cell { min-height: auto; padding: 12px 10px; }
+      .hud-4 { grid-template-columns: repeat(2, 1fr); }
+    }
     .grid-cell.wrong { background: #fdecea; border-color: var(--accent); }
     .grid-cell.correct { background: #e3f3ec; border-color: #2e7d5b; }
 
@@ -560,6 +567,11 @@
           </div>
         </div>
       </div>
+
+      <div class="card" style="margin-top:16px;">
+        <div class="section-title">小遊戲各模式最高得分龍虎榜</div>
+        <div id="mgLbGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:10px;"></div>
+      </div>
     </div>
 
     <!-- 2. 計分測驗設定頁（進級制說明 + 選篇開始） -->
@@ -588,7 +600,10 @@
 
     <!-- 3. 小遊戲設定頁（墨林科舉風七大模式） -->
     <div id="gameSetupView" class="card hidden">
-      <div class="section-title">小遊戲設定（參考「詩詞語譯・墨林科舉」七大模式）</div>
+      <div class="section-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <span>小遊戲設定（參考「詩詞語譯・墨林科舉」七大模式）</span>
+        <button id="btnRandomGame" type="button" style="background:var(--gold); color:#fff; border:none; border-radius:20px; padding:6px 14px; font-weight:bold; cursor:pointer; font-size:0.9rem;">🎲 隨機組合（選篇＋遊戲＋題型）</button>
+      </div>
       <div><strong>遊戲類別（單選）：</strong></div>
       <div class="mode-grid" id="modeGrid">
         <div class="mode-card active" data-mode="mg_exam"><div class="icon">📜</div><div class="m-title">科舉闖關</div><div class="m-desc">4關等級制・選擇題</div></div>
@@ -800,10 +815,20 @@
       mg_cloze: '<strong>✍️ 詩句填空（點選歸位｜僅限原文背誦）：</strong>4 級填空挑戰，僅從「原文背誦」題型抽題，點選正確選項即時填入空白格。'
     };
 
+    var MG_GAME_TITLES = {
+      mg_exam: '📜 科舉闖關',
+      mg_match: '🔗 字詞配對',
+      mg_flip: '🂠 水墨翻牌',
+      mg_speed: '⚡ 限時疾答',
+      mg_grid: '🔍 詞海尋蹤',
+      mg_streak: '🔥 連擊擂台',
+      mg_cloze: '✍️ 詩句填空'
+    };
+
     var selectedMgMode = 'mg_exam';
     var appState = {
       students: [], questions: [],
-      leaderboard: { allStats: [], dailyTop3: [], examTop3: [] },
+      leaderboard: { allStats: [], dailyTop3: [], examTop3: [], minigameBest: {} },
       currentEmail: '',
       quiz: { mode: 'daily', level: 1, levelLabel: '', passage: '綜合題目', list: [], index: 0, score: 0, totalExamScore: 0, highestLevel: '第1關', timerId: null, timeLeft: 0, answered: false }
     };
@@ -890,6 +915,37 @@
         });
       });
       document.getElementById('mgRulesBox').innerHTML = MG_RULES_HTML[selectedMgMode];
+      var randBtn = document.getElementById('btnRandomGame');
+      if (randBtn) randBtn.addEventListener('click', randomizeMiniGameSetup);
+    }
+
+    function randomizeMiniGameSetup() {
+      // 隨機選小遊戲
+      var cards = Array.prototype.slice.call(document.querySelectorAll('#modeGrid .mode-card'));
+      if (cards.length) {
+        var chosenCard = cards[Math.floor(Math.random() * cards.length)];
+        chosenCard.click();
+      }
+      // 隨機選 1–3 個篇章
+      var pPills = Array.prototype.slice.call(document.querySelectorAll('#passagePills .pill'));
+      if (pPills.length) {
+        pPills.forEach(function(p) { p.classList.remove('active'); });
+        var pCount = Math.min(pPills.length, 1 + Math.floor(Math.random() * 3));
+        shuffle(pPills).slice(0, pCount).forEach(function(p) { p.classList.add('active'); });
+      }
+      // 隨機選題型（如抽中詩句填空則自動選「原文背誦」相關題型）
+      var tPills = Array.prototype.slice.call(document.querySelectorAll('#typePills .pill'));
+      if (tPills.length) {
+        tPills.forEach(function(t) { t.classList.remove('active'); });
+        if (selectedMgMode === 'mg_cloze') {
+          var recitePills = tPills.filter(function(t) { return /原文|背誦|默寫/.test(t.textContent); });
+          if (recitePills.length) recitePills.forEach(function(t) { t.classList.add('active'); });
+          else tPills[0].classList.add('active');
+        } else {
+          var tCount = Math.min(tPills.length, 1 + Math.floor(Math.random() * 3));
+          shuffle(tPills).slice(0, tCount).forEach(function(t) { t.classList.add('active'); });
+        }
+      }
     }
 
     function populateStandardPassages() {
@@ -979,6 +1035,21 @@
       var dT = dTop3[0] ? (dTop3[0].chiName + ' (' + dTop3[0].dailyTotal + '分)') : '從缺';
       var eT = eTop3[0] ? (eTop3[0].chiName + ' (' + eTop3[0].examScore + '分)') : '從缺';
       document.getElementById('marqueeText').textContent = '🏆 每日快測榜首 Top 1：' + dT + '　｜　👑 計分測驗榜首 Top 1：' + eT + '　｜　每月連續登入分數階梯遞增！';
+
+      var mgBest = appState.leaderboard.minigameBest || {};
+      var mgGrid = document.getElementById('mgLbGrid');
+      if (mgGrid) {
+        mgGrid.innerHTML = Object.keys(MG_GAME_TITLES).map(function(code) {
+          var item = mgBest[code];
+          var nameStr = item ? item.chiName : '從缺';
+          var scoreStr = item ? (item.score + ' 分') : '—';
+          return '<div style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:4px;">'
+            + '<div style="font-size:0.9rem; font-weight:bold;">' + MG_GAME_TITLES[code] + '</div>'
+            + '<div style="display:flex; justify-content:space-between; font-size:0.85rem; color:var(--muted);">'
+            + '<span>' + nameStr + '</span><strong style="color:var(--accent);">' + scoreStr + '</strong>'
+            + '</div></div>';
+        }).join('');
+      }
     }
 
     function matchPassage(qPassage, target) {
@@ -1152,7 +1223,7 @@
       if (selectedMgMode === 'mg_cloze') {
         pool = appState.questions.filter(function(q) {
           var isRecite = /原文|背誦|默寫/.test(String(q.type || ''));
-          return isRecite && activePassages.some(function(p) { return matchPassage(q.passage, p); });
+          return !isComparisonQuestion(q) && isRecite && activePassages.some(function(p) { return matchPassage(q.passage, p); });
         });
         if (!pool.length) {
           alert('「詩句填空」僅供原文背誦題型使用！\n在所選篇章中找不到「原文背誦」相關題目，請勾選更多篇章或先在題庫新增該題型。');
@@ -1160,9 +1231,9 @@
         }
       } else {
         pool = appState.questions.filter(function(q) {
-          return activePassages.some(function(p) { return matchPassage(q.passage, p); }) && activeTypes.indexOf(q.type) !== -1;
+          return !isComparisonQuestion(q) && activePassages.some(function(p) { return matchPassage(q.passage, p); }) && activeTypes.indexOf(q.type) !== -1;
         });
-        if (!pool.length) { alert('找不到符合條件的題目，請調整篇章或題型。'); return; }
+        if (!pool.length) { alert('找不到符合條件的題目（小遊戲已自動排除比較題），請調整篇章或題型。'); return; }
       }
 
       stopAllTimers();
@@ -1208,6 +1279,30 @@
       }, 100);
     }
 
+    function submitMiniGameScore(gameMode, score) {
+      if (!appState.currentEmail || score <= 0) return;
+      var stu = appState.students.find(function(s) { return s.email === appState.currentEmail; });
+      var chiName = stu ? stu.chiName : appState.currentEmail;
+      fetch(GAS_API_URL, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          email: appState.currentEmail,
+          chiName: chiName,
+          mode: 'minigame',
+          gameMode: gameMode,
+          gameTitle: MG_GAME_TITLES[gameMode] || gameMode,
+          score: score
+        })
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        if (res.status === 'success' && res.leaderboard) {
+          appState.leaderboard = res.leaderboard;
+          renderLeaderboardAndMarquee();
+        }
+      }).catch(function() {});
+    }
+
     function mgShowStage(badge, title, desc, btnText, nextFn) {
       stopAllTimers();
       document.getElementById('mgStageBadge').textContent = badge;
@@ -1217,6 +1312,9 @@
       btn.textContent = btnText;
       btn.onclick = nextFn;
       showView('mgStageView');
+      if (nextFn === mgQuit && mg.totalScore > 0) {
+        submitMiniGameScore(mg.mode, mg.totalScore);
+      }
     }
 
     // 1. 科舉闖關 & 6. 連擊擂台
@@ -1298,7 +1396,7 @@
       var lv = MG_MATCH_LEVELS[idx];
       var picked = mgDrawPool(lv.pairs);
       mg.match = {
-        pairs: picked.map(function(q, i) { return { id: String(i), qShort: shortText(q.question, 26), ans: getAnsText(q) }; }),
+        pairs: picked.map(function(q, i) { return { id: String(i), qShort: String(q.question || '').trim(), ans: getAnsText(q) }; }),
         selectedLeft: null, matchedCount: 0, lives: 5, locked: false
       };
       document.getElementById('mgMatchProg').textContent = lv.name + ' (0/' + lv.pairs + ')';
@@ -1357,8 +1455,8 @@
       var picked = mgDrawPool(lv.pairs);
       var deck = [];
       picked.forEach(function(q, i) {
-        deck.push({ pairId: i, kind: 'Q', text: shortText(q.question, 22) });
-        deck.push({ pairId: i, kind: 'A', text: shortText(getAnsText(q), 22) });
+        deck.push({ pairId: i, kind: 'Q', text: String(q.question || '').trim() });
+        deck.push({ pairId: i, kind: 'A', text: String(getAnsText(q) || '').trim() });
       });
       mg.flip = { flipped: [], matchedPairs: 0, totalPairs: lv.pairs, moves: 0, lives: 5, lock: false, mismatchTimer: null };
       document.getElementById('mgFlipProg').textContent = lv.name + ' (0/' + lv.pairs + ')';
@@ -1435,7 +1533,7 @@
       document.getElementById('mgSpeedProg').textContent = (mg.qIdx + 1) + '/' + lv.count;
       document.getElementById('mgSpeedTime').textContent = lv.time + ' 秒';
       document.getElementById('mgSpeedScore').textContent = mg.totalScore + ' 分';
-      document.getElementById('mgSpeedCard').innerHTML = '<span class="topic-tag">' + q.passage + '</span><div>' + shortText(q.question, 60) + '</div><div style="color:var(--jade); margin-top:6px;">答案是：「' + shown + '」？</div>';
+      document.getElementById('mgSpeedCard').innerHTML = '<span class="topic-tag">' + q.passage + '</span><div>' + String(q.question || '').trim() + '</div><div style="color:var(--jade); margin-top:6px;">答案是：「' + shown + '」？</div>';
       document.getElementById('mgSpeedFeedback').classList.add('hidden');
       document.getElementById('mgSpeedTrueBtn').disabled = false;
       document.getElementById('mgSpeedFalseBtn').disabled = false;
@@ -1475,7 +1573,9 @@
       var lv = MG_NEW_LEVELS[mg.levelIdx], n = lv.gridSize, total = n * n;
       var items = mgDrawPool(total);
       var wrongIdx = Math.floor(Math.random() * total);
-      mg.grid = { wrongIdx: wrongIdx, correctAns: getAnsText(items[wrongIdx]), qShort: shortText(items[wrongIdx].question, 20) };
+      var prevLives = (mg.grid && typeof mg.grid.lives === 'number') ? mg.grid.lives : 5;
+      mg.grid = { wrongIdx: wrongIdx, correctAns: getAnsText(items[wrongIdx]), qShort: String(items[wrongIdx].question || '').trim(), lives: prevLives };
+      document.getElementById('mgGridLives').textContent = '❤️'.repeat(Math.max(0, prevLives)) + '🖤'.repeat(Math.max(0, 5 - prevLives));
       document.getElementById('mgGridLevel').textContent = lv.name + ' (' + n + '×' + n + ')';
       document.getElementById('mgGridProg').textContent = (mg.qIdx + 1) + '/' + lv.count;
       document.getElementById('mgGridScore').textContent = mg.totalScore + ' 分';
@@ -1491,7 +1591,7 @@
           var wrongs = getWrongTexts(q);
           if (wrongs.length) ans = wrongs[Math.floor(Math.random() * wrongs.length)];
         }
-        cell.innerHTML = '<div class="gc-term">' + shortText(q.question, 16) + '</div><div class="gc-meaning">' + shortText(ans, 14) + '</div>';
+        cell.innerHTML = '<div class="gc-term">' + String(q.question || '').trim() + '</div><div class="gc-meaning">' + String(ans || '').trim() + '</div>';
         cell.onclick = function() { mgPickGrid(cell, i); };
         board.appendChild(cell);
       });
