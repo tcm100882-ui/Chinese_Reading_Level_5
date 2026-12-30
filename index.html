@@ -483,6 +483,32 @@
       font-size: 16px;
       margin-bottom: 10px;
     }
+
+    .avatar-stage {
+      width: 150px; height: 170px; margin: 0 auto;
+      background: radial-gradient(circle at 50% 40%, #fffdf8 0%, #ebe1cc 100%);
+      border: 2px solid var(--border); border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      position: relative; overflow: hidden;
+    }
+    .rank-badge {
+      display: inline-block; padding: 3px 10px; border-radius: 99px;
+      background: var(--gold); color: #fff; font-size: 0.82rem; font-weight: bold;
+    }
+    .shop-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px;
+    }
+    .shop-item {
+      background: #fff; border: 1.5px solid var(--border); border-radius: 10px;
+      padding: 10px; text-align: center; display: flex; flex-direction: column; gap: 6px;
+    }
+    .shop-item.owned { border-color: var(--jade); background: #f2f8f7; }
+    .shop-item.equipped { border-color: var(--gold); background: #fff9ec; }
+    .reward-card {
+      background: #fff; border: 1.5px solid var(--border); border-radius: 10px;
+      padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+
   </style>
 </head>
 <body>
@@ -499,11 +525,18 @@
     <!-- 1. 主畫面 -->
     <div id="homeView">
       <div class="header-grid">
-        <div class="card">
-          <div style="font-weight:bold;">個人資料</div>
-          <select id="studentSelect">
-            <option value="">-- 請選取你的學校電郵 --</option>
-          </select>
+        <div class="card" style="display:flex; gap:10px; align-items:center;">
+          <div id="homeAvatarMini" style="width:54px; height:60px; flex-shrink:0; background:#ebe1cc; border:1px solid var(--border); border-radius:8px; display:flex; align-items:center; justify-content:center; cursor:pointer;" onclick="openShopView()" title="點擊進入衣冠鋪"></div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:bold; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span>個人資料</span>
+              <span class="rank-badge" id="homeRankBadge">Lv.1 童生</span>
+            </div>
+            <select id="studentSelect">
+              <option value="">-- 請選取你的學校電郵 --</option>
+            </select>
+            <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">可用文銀：<strong id="homeAvailSilver" style="color:var(--accent);">0</strong></div>
+          </div>
         </div>
 
         <div class="title-box">
@@ -550,7 +583,7 @@
         </div>
 
         <div class="card">
-          <div class="section-title">積分排行榜 (Top 3)</div>
+          <div class="section-title">本月積分排行榜 Top 3 <span id="lbMonthTag" style="font-size:0.85rem; color:var(--muted); font-weight:normal;">(每月 1 日重置)</span></div>
           <div class="lb-split">
             <div>
               <div style="font-weight:bold; margin-bottom:6px;">每日快測</div>
@@ -568,8 +601,12 @@
         </div>
       </div>
 
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+        <button class="big-btn" id="btnOpenShop" style="border-color:var(--gold);">🛍️ 墨林衣冠鋪（模擬人／換裝／折扣）</button>
+        <button class="big-btn" id="btnOpenRewards" style="border-color:var(--jade);">🎁 功名與御賜賞格（真實獎品兌換）</button>
+      </div>
       <div class="card" style="margin-top:16px;">
-        <div class="section-title">小遊戲各模式最高得分龍虎榜</div>
+        <div class="section-title">本月小遊戲各模式最高得分龍虎榜</div>
         <div id="mgLbGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:10px;"></div>
       </div>
     </div>
@@ -775,6 +812,53 @@
         <button class="big-btn" id="mgStageHomeBtn" onclick="mgQuit()">返回首頁</button>
       </div>
     </div>
+
+    <!-- 12. 墨林衣冠鋪（模擬人換裝＋等級折扣商店） -->
+    <div id="shopView" class="card hidden">
+      <div class="section-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <span>🛍️ 墨林衣冠鋪（模擬人換裝與商店）</span>
+        <button class="pill" onclick="showView('homeView')">返回首頁</button>
+      </div>
+      <div style="display:grid; grid-template-columns:220px 1fr; gap:16px; align-items:start;">
+        <div style="text-align:center; background:var(--paper-dark); padding:14px; border-radius:12px;">
+          <div class="avatar-stage" id="shopAvatarStage"></div>
+          <div style="margin-top:8px; font-weight:bold;" id="shopRankInfo">Lv.1 童生（原價）</div>
+          <div style="font-size:0.88rem; color:var(--muted); margin-top:4px;">
+            總賺取積分：<strong id="shopTotalEarned">0</strong><br>
+            可用文銀：<strong id="shopAvailSilver" style="color:var(--accent);">0</strong><br>
+            已擁有裝備：<strong id="shopOwnedCount">0</strong> 件
+          </div>
+          <div style="margin-top:10px; display:flex; justify-content:center; gap:6px;">
+            <button class="pill" id="btnBodyMale" onclick="setAvatarBase('male')">書生</button>
+            <button class="pill" id="btnBodyFemale" onclick="setAvatarBase('female')">才女</button>
+          </div>
+          <div style="margin-top:6px; display:flex; justify-content:center; gap:6px;">
+            <button class="pill" onclick="setAvatarSkin('#fde2c4')">白皙</button>
+            <button class="pill" onclick="setAvatarSkin('#f5cfa0')">自然</button>
+            <button class="pill" onclick="setAvatarSkin('#d9a773')">健康</button>
+          </div>
+          <button class="big-btn primary" style="margin-top:12px; padding:10px; font-size:0.95rem;" onclick="saveAvatarChanges(0)">儲存目前造型</button>
+        </div>
+        <div>
+          <div style="font-weight:bold; margin-bottom:6px;">點擊商品可「購買」或「穿戴／卸下」（系統自動套用等級折扣）</div>
+          <div class="shop-grid" id="shopItemsGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 13. 功名與御賜賞格（真實獎品兌換區） -->
+    <div id="rewardsView" class="card hidden">
+      <div class="section-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <span>🎁 功名晉級與御賜賞格（真實獎品兌換）</span>
+        <button class="pill" onclick="showView('homeView')">返回首頁</button>
+      </div>
+      <div style="background:var(--paper-dark); border-left:4px solid var(--gold); padding:12px 14px; border-radius:8px; margin-bottom:14px; font-size:0.92rem; line-height:1.6;">
+        <div>目前功名：<strong id="rwRankTitle">Lv.1 童生</strong> ｜ 歷史總積分：<strong id="rwTotalEarned">0</strong> ｜ 已擁有衣冠：<strong id="rwOwnedCount">0</strong> 件 ｜ 可用文銀：<strong id="rwAvailSilver" style="color:var(--accent);">0</strong></div>
+        <div style="color:var(--muted); margin-top:4px;">💡 排行榜每月 1 日重置，讓同學每月重新競逐；已購衣冠、功名等級與可用文銀會永久保留。兌換真實獎品後會產生核銷碼，請截圖向老師領取。</div>
+      </div>
+      <div id="rewardsList" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+
   </div>
 
   <script>
@@ -882,7 +966,7 @@
     function showView(id) {
       ['homeView', 'examSetupView', 'gameSetupView', 'quizView',
        'mgChoiceView', 'mgMatchView', 'mgFlipView', 'mgSpeedView',
-       'mgGridView', 'mgClozeView', 'mgStageView'].forEach(function(v) {
+       'mgGridView', 'mgClozeView', 'mgStageView', 'shopView', 'rewardsView'].forEach(function(v) {
         document.getElementById(v).classList.toggle('hidden', v !== id);
       });
     }
@@ -903,6 +987,8 @@
         renderUserStats();
       });
       document.getElementById('btnOpenGame').addEventListener('click', function() { showView('gameSetupView'); });
+      document.getElementById('btnOpenShop').addEventListener('click', openShopView);
+      document.getElementById('btnOpenRewards').addEventListener('click', openRewardsView);
       document.getElementById('btnStartDaily').addEventListener('click', startDailyQuiz);
       document.getElementById('btnOpenExam').addEventListener('click', openExamSetup);
       document.getElementById('btnStartExam').addEventListener('click', function() {
@@ -1039,11 +1125,21 @@
     }
 
     function renderUserStats() {
-      var stat = (appState.leaderboard.allStats || []).find(function(s) { return s.email === appState.currentEmail; });
+      var stat = getMyStat();
       document.getElementById('streakDays').textContent = stat ? stat.streakDays : 0;
       document.getElementById('myLoginScore').textContent = stat ? stat.dailyLoginScore : 0;
       document.getElementById('myDailyScore').textContent = stat ? stat.dailyQuizScore : 0;
       document.getElementById('myExamScore').textContent = stat ? stat.examScore : 0;
+      var avEl = document.getElementById('homeAvatarMini');
+      var rbEl = document.getElementById('homeRankBadge');
+      var silEl = document.getElementById('homeAvailSilver');
+      var lmEl = document.getElementById('lbMonthTag');
+      if (lmEl && appState.leaderboard.month) lmEl.textContent = '（' + appState.leaderboard.month + '・每月 1 日重置）';
+      if (stat && stat.avatar) curAvatar = stat.avatar;
+      var tier = getMyRankTier(stat);
+      if (avEl) avEl.innerHTML = buildAvatarSvg(curAvatar);
+      if (rbEl) rbEl.textContent = 'Lv.' + tier.level + ' ' + tier.title;
+      if (silEl) silEl.textContent = stat ? (stat.availableSilver || 0) : 0;
     }
 
     function renderLeaderboardAndMarquee() {
@@ -1183,6 +1279,7 @@
       if (appState.quiz.answered) return;
       appState.quiz.answered = true; clearInterval(appState.quiz.timerId);
       document.querySelectorAll('#quizOptions .opt-btn').forEach(function(b) { b.disabled = true; });
+      sessionQStats.push({ id: q.id || '', correct: choice === q.answer });
       if (choice === q.answer) {
         btn.classList.add('correct');
         var perQ = appState.quiz.mode === 'daily' ? 20 : EXAM_LEVEL_CONFIG[appState.quiz.level].pointsPerQ;
@@ -1257,11 +1354,12 @@
       document.getElementById('quizFeedback').textContent = '正在將成績同步至 Google Sheet...';
       fetch(GAS_API_URL, {
         method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ email: appState.currentEmail, chiName: chiName, mode: mode, score: score, passage: passage, level: levelLabel })
+        body: JSON.stringify({ email: appState.currentEmail, chiName: chiName, mode: mode, score: score, passage: passage, level: levelLabel, questionStats: sessionQStats })
       })
       .then(function(r) { return r.json(); })
       .then(function(res) {
         if (res.status === 'success') {
+          sessionQStats = [];
           appState.leaderboard = res.leaderboard;
           renderLeaderboardAndMarquee(); renderUserStats();
           if (mode === 'daily') alert('每日快測完成！\n快測得分：+' + score + ' / 100\n本月連續登入：' + res.streakDays + ' 天（登入加分：+' + res.loginBonus + '）');
@@ -1746,6 +1844,225 @@
           else mgShowStage('🎉 過關！', '完成' + lv.name, '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題', '進入下一級', function() { mgStartClozeLevel(mg.levelIdx + 1); });
         }, 1000);
       });
+    }
+
+
+    // ========== 等級、模擬人、衣冠鋪、真實獎品 ==========
+    var RANK_TIERS = [
+      { level: 1, title: '童生', minScore: 0,    minItems: 0, discount: 1.00, label: '原價' },
+      { level: 2, title: '秀才', minScore: 200,  minItems: 2, discount: 0.95, label: '95 折' },
+      { level: 3, title: '舉人', minScore: 500,  minItems: 4, discount: 0.90, label: '9 折' },
+      { level: 4, title: '進士', minScore: 1000, minItems: 6, discount: 0.85, label: '85 折' },
+      { level: 5, title: '狀元', minScore: 2000, minItems: 8, discount: 0.80, label: '8 折' }
+    ];
+
+    var SHOP_ITEMS = [
+      { id: 'hair_bun',    cat: 'hair',   name: '書生束髮',   price: 60,  tag: '古風' },
+      { id: 'hair_cat',    cat: 'hair',   name: '貓耳髮箍',   price: 100, tag: '現代' },
+      { id: 'hair_hat',    cat: 'hair',   name: '儒生方巾',   price: 150, tag: '古風' },
+      { id: 'hair_crown',  cat: 'hair',   name: '狀元金冠',   price: 400, tag: '限定' },
+      { id: 'outfit_qing', cat: 'outfit', name: '竹林青衫',   price: 80,  tag: '古風' },
+      { id: 'outfit_hood', cat: 'outfit', name: '學院衛衣',   price: 120, tag: '現代' },
+      { id: 'outfit_red',  cat: 'outfit', name: '緋紅舉人袍', price: 240, tag: '古風' },
+      { id: 'outfit_gold', cat: 'outfit', name: '金絲狀元袍', price: 500, tag: '限定' },
+      { id: 'acc_glass',   cat: 'acc',    name: '黑框眼鏡',   price: 70,  tag: '現代' },
+      { id: 'acc_fan',     cat: 'acc',    name: '水墨摺扇',   price: 90,  tag: '古風' },
+      { id: 'acc_phone',   cat: 'acc',    name: '藍牙耳機',   price: 140, tag: '現代' },
+      { id: 'acc_lantern', cat: 'acc',    name: '祈福金燈籠', price: 260, tag: '限定' }
+    ];
+
+    var REWARDS_LIST = [
+      { id: 'rw_sticker', name: '精緻貼紙／免抄罰一次', reqLevel: 2, reqItems: 2, cost: 150 },
+      { id: 'rw_seat',    name: '自行選擇座位一星期',   reqLevel: 3, reqItems: 4, cost: 300 },
+      { id: 'rw_boba',    name: '珍珠奶茶／手搖飲一杯', reqLevel: 4, reqItems: 6, cost: 600 },
+      { id: 'rw_gift',    name: '自選獎品大禮包',       reqLevel: 5, reqItems: 8, cost: 1000 }
+    ];
+
+    var curAvatar = { body: 'male', skin: '#f5cfa0', owned: [], equipped: { hair: '', outfit: '', acc: '' } };
+    var sessionQStats = [];
+
+    function getMyStat() {
+      return (appState.leaderboard.allStats || []).find(function(s) { return s.email === appState.currentEmail; }) || null;
+    }
+
+    function getMyRankTier(stat) {
+      var earned = stat ? (Number(stat.totalEarnedAllTime) || 0) : 0;
+      var ownedCount = (stat && stat.avatar && Array.isArray(stat.avatar.owned)) ? stat.avatar.owned.length : (curAvatar.owned || []).length;
+      var tier = RANK_TIERS[0];
+      for (var i = 0; i < RANK_TIERS.length; i++) {
+        if (earned >= RANK_TIERS[i].minScore && ownedCount >= RANK_TIERS[i].minItems) tier = RANK_TIERS[i];
+      }
+      return tier;
+    }
+
+    function buildAvatarSvg(av) {
+      var skin = av.skin || '#f5cfa0';
+      var eq = av.equipped || {};
+      var bodyColor = '#d8cfc0';
+      if (eq.outfit === 'outfit_qing') bodyColor = '#3f6f68';
+      if (eq.outfit === 'outfit_hood') bodyColor = '#4a607a';
+      if (eq.outfit === 'outfit_red')  bodyColor = '#8c2f27';
+      if (eq.outfit === 'outfit_gold') bodyColor = '#c6922c';
+
+      var hairSvg = '<path d="M40 52 C40 24, 90 24, 90 52 C90 40, 40 40, 40 52 Z" fill="#2c2623"/>';
+      if (av.body === 'female') hairSvg += '<path d="M36 52 L32 82 L44 76 Z M94 52 L98 82 L86 76 Z" fill="#2c2623"/>';
+      if (eq.hair === 'hair_bun') hairSvg += '<circle cx="65" cy="24" r="10" fill="#2c2623"/><rect x="52" y="22" width="26" height="3" fill="#c6922c"/>';
+      if (eq.hair === 'hair_cat') hairSvg += '<polygon points="44,34 50,14 60,30" fill="#8c2f27"/><polygon points="86,34 80,14 70,30" fill="#8c2f27"/>';
+      if (eq.hair === 'hair_hat') hairSvg += '<rect x="38" y="26" width="54" height="16" rx="4" fill="#2e5a5c"/><rect x="46" y="18" width="38" height="12" rx="3" fill="#234446"/>';
+      if (eq.hair === 'hair_crown') hairSvg += '<path d="M40 34 L46 14 L56 26 L65 10 L74 26 L84 14 L90 34 Z" fill="#d9a536" stroke="#8c2f27" stroke-width="1.5"/>';
+
+      var accSvg = '';
+      if (eq.acc === 'acc_glass') accSvg += '<rect x="47" y="50" width="14" height="10" rx="2" fill="none" stroke="#1e1e1e" stroke-width="2"/><rect x="69" y="50" width="14" height="10" rx="2" fill="none" stroke="#1e1e1e" stroke-width="2"/><line x1="61" y1="54" x2="69" y2="54" stroke="#1e1e1e" stroke-width="2"/>';
+      if (eq.acc === 'acc_fan') accSvg += '<path d="M92 108 L118 82 A26 26 0 0 1 124 108 Z" fill="#fffdf8" stroke="#8c2f27" stroke-width="1.5"/>';
+      if (eq.acc === 'acc_phone') accSvg += '<path d="M38 56 A27 27 0 0 1 92 56" fill="none" stroke="#333" stroke-width="4"/><rect x="33" y="52" width="7" height="16" rx="3" fill="#8c2f27"/><rect x="90" y="52" width="7" height="16" rx="3" fill="#8c2f27"/>';
+      if (eq.acc === 'acc_lantern') accSvg += '<line x1="22" y1="90" x2="22" y2="104" stroke="#8c2f27" stroke-width="2"/><ellipse cx="22" cy="116" rx="11" ry="13" fill="#e04f3e" stroke="#c6922c" stroke-width="2"/>';
+
+      return '<svg viewBox="0 0 130 150" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">'
+        + '<path d="M30 148 L36 96 C36 88, 94 88, 94 96 L100 148 Z" fill="' + bodyColor + '" stroke="#23201b" stroke-width="1.5"/>'
+        + '<path d="M56 90 L65 110 L74 90" fill="none" stroke="#fffdf8" stroke-width="3"/>'
+        + '<circle cx="65" cy="56" r="26" fill="' + skin + '" stroke="#23201b" stroke-width="1.5"/>'
+        + '<circle cx="55" cy="56" r="2.6" fill="#23201b"/><circle cx="75" cy="56" r="2.6" fill="#23201b"/>'
+        + '<path d="M58 68 Q65 74 72 68" fill="none" stroke="#8c2f27" stroke-width="2" stroke-linecap="round"/>'
+        + hairSvg + accSvg + '</svg>';
+    }
+
+    function openShopView() {
+      if (!appState.currentEmail) { alert('請先在首頁左上角選取你的學校電郵！'); return; }
+      var st = getMyStat();
+      if (st && st.avatar) {
+        curAvatar = {
+          body: st.avatar.body || 'male',
+          skin: st.avatar.skin || '#f5cfa0',
+          owned: (st.avatar.owned || []).slice(),
+          equipped: Object.assign({ hair: '', outfit: '', acc: '' }, st.avatar.equipped || {})
+        };
+      }
+      renderShopUI();
+      showView('shopView');
+    }
+
+    function setAvatarBase(b) { curAvatar.body = b; renderShopUI(); }
+    function setAvatarSkin(s) { curAvatar.skin = s; renderShopUI(); }
+
+    function renderShopUI() {
+      var st = getMyStat();
+      var tier = getMyRankTier(st);
+      var avail = st ? (Number(st.availableSilver) || 0) : 0;
+      var earned = st ? (Number(st.totalEarnedAllTime) || 0) : 0;
+      document.getElementById('shopAvatarStage').innerHTML = buildAvatarSvg(curAvatar);
+      document.getElementById('shopRankInfo').textContent = 'Lv.' + tier.level + ' ' + tier.title + '（' + tier.label + '）';
+      document.getElementById('shopTotalEarned').textContent = earned;
+      document.getElementById('shopAvailSilver').textContent = avail;
+      document.getElementById('shopOwnedCount').textContent = curAvatar.owned.length;
+
+      var grid = document.getElementById('shopItemsGrid');
+      grid.innerHTML = '';
+      SHOP_ITEMS.forEach(function(item) {
+        var owned = curAvatar.owned.indexOf(item.id) !== -1;
+        var equipped = curAvatar.equipped[item.cat] === item.id;
+        var finalPrice = Math.round(item.price * tier.discount);
+        var priceHtml = tier.discount < 1
+          ? '<s style="color:var(--muted); font-size:0.8rem;">' + item.price + '</s> <strong style="color:var(--accent);">' + finalPrice + ' 文銀</strong>'
+          : '<strong>' + finalPrice + ' 文銀</strong>';
+
+        var card = document.createElement('div');
+        card.className = 'shop-item' + (equipped ? ' equipped' : (owned ? ' owned' : ''));
+        card.innerHTML = '<div style="font-size:0.75rem; color:var(--muted);">' + item.tag + '</div>'
+          + '<div style="font-weight:bold;">' + item.name + '</div>'
+          + '<div>' + (owned ? '<span style="color:var(--ok); font-size:0.85rem;">已擁有</span>' : priceHtml) + '</div>'
+          + '<button class="pill' + (equipped ? ' active' : '') + '" style="margin-top:auto;">' + (equipped ? '卸下' : (owned ? '穿戴' : '購買')) + '</button>';
+
+        card.querySelector('button').onclick = function() {
+          if (owned) {
+            curAvatar.equipped[item.cat] = equipped ? '' : item.id;
+            renderShopUI();
+          } else {
+            if (avail < finalPrice) { alert('可用文銀不足！（需要 ' + finalPrice + ' 文銀，目前有 ' + avail + ' 文銀）'); return; }
+            if (!confirm('確定花費 ' + finalPrice + ' 文銀購買「' + item.name + '」？')) return;
+            curAvatar.owned.push(item.id);
+            curAvatar.equipped[item.cat] = item.id;
+            saveAvatarChanges(finalPrice);
+          }
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    function saveAvatarChanges(costAdd) {
+      var stu = appState.students.find(function(s) { return s.email === appState.currentEmail; });
+      fetch(GAS_API_URL, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          mode: 'save_avatar',
+          email: appState.currentEmail,
+          chiName: stu ? stu.chiName : appState.currentEmail,
+          body: curAvatar.body,
+          skin: curAvatar.skin,
+          owned: curAvatar.owned,
+          equipped: curAvatar.equipped,
+          costAdd: costAdd || 0
+        })
+      }).then(function(r) { return r.json(); }).then(function(res) {
+        if (res.status === 'success') {
+          sessionQStats = [];
+          appState.leaderboard = res.leaderboard;
+          renderUserStats();
+          renderShopUI();
+          alert(costAdd > 0 ? '🎉 購買成功並已儲存造型！' : '✅ 造型已儲存！');
+        } else { alert('儲存失敗：' + (res.message || '')); }
+      }).catch(function() { alert('連線失敗，請稍後再試。'); });
+    }
+
+    function openRewardsView() {
+      if (!appState.currentEmail) { alert('請先在首頁左上角選取你的學校電郵！'); return; }
+      var st = getMyStat();
+      var tier = getMyRankTier(st);
+      var avail = st ? (Number(st.availableSilver) || 0) : 0;
+      var earned = st ? (Number(st.totalEarnedAllTime) || 0) : 0;
+      var ownedCount = (st && st.avatar && Array.isArray(st.avatar.owned)) ? st.avatar.owned.length : 0;
+
+      document.getElementById('rwRankTitle').textContent = 'Lv.' + tier.level + ' ' + tier.title;
+      document.getElementById('rwTotalEarned').textContent = earned;
+      document.getElementById('rwOwnedCount').textContent = ownedCount;
+      document.getElementById('rwAvailSilver').textContent = avail;
+
+      var list = document.getElementById('rewardsList');
+      list.innerHTML = '';
+      REWARDS_LIST.forEach(function(rw) {
+        var reqTier = RANK_TIERS[rw.reqLevel - 1];
+        var unlocked = tier.level >= rw.reqLevel && ownedCount >= rw.reqItems;
+        var row = document.createElement('div');
+        row.className = 'reward-card';
+        row.innerHTML = '<div><div style="font-weight:bold; font-size:1.05rem;">' + rw.name + '</div>'
+          + '<div style="font-size:0.85rem; color:var(--muted);">條件：達 Lv.' + rw.reqLevel + ' ' + reqTier.title + '（' + reqTier.minScore + '分＋擁有 ' + rw.reqItems + ' 件衣冠）｜兌換消耗：<strong>' + rw.cost + ' 文銀</strong></div></div>'
+          + '<button class="pill' + (unlocked && avail >= rw.cost ? ' active' : '') + '">' + (unlocked ? (avail >= rw.cost ? '立即兌換' : '文銀不足') : '未達門檻') + '</button>';
+        row.querySelector('button').onclick = function() {
+          if (!unlocked) { alert('尚未符合兌換門檻！'); return; }
+          if (avail < rw.cost) { alert('可用文銀不足！'); return; }
+          if (!confirm('確定花費 ' + rw.cost + ' 文銀兌換「' + rw.name + '」？')) return;
+          var stu = appState.students.find(function(s) { return s.email === appState.currentEmail; });
+          fetch(GAS_API_URL, {
+            method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              mode: 'redeem_reward',
+              email: appState.currentEmail,
+              chiName: stu ? stu.chiName : appState.currentEmail,
+              rankTitle: 'Lv.' + tier.level + ' ' + tier.title,
+              rewardName: rw.name,
+              cost: rw.cost
+            })
+          }).then(function(r) { return r.json(); }).then(function(res) {
+            if (res.status === 'success') {
+              appState.leaderboard = res.leaderboard;
+              renderUserStats();
+              openRewardsView();
+              alert('🎉 兌換成功！\n獎品：' + rw.name + '\n核銷碼：' + res.redeemCode + '\n請截圖交給老師領取！');
+            } else { alert('兌換失敗：' + res.message); }
+          }).catch(function() { alert('連線失敗。'); });
+        };
+        list.appendChild(row);
+      });
+      showView('rewardsView');
     }
 
     window.addEventListener('DOMContentLoaded', function() {
