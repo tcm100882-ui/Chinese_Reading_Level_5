@@ -1,2075 +1,511 @@
 <!DOCTYPE html>
-<html lang="zh-HK">
+<html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DSE 閱讀 5** 闖關</title>
-  <style>
-    :root {
-      --bg: #f6f2ea;
-      --paper: #fffdf8;
-      --paper-dark: #ebe1cc;
-      --ink: #23201b;
-      --muted: #6c6458;
-      --accent: #8c2f27;
-      --accent-dark: #6b211b;
-      --jade: #2e5a5c;
-      --gold: #c6922c;
-      --border: #d9cfbe;
-      --ok: #266b43;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: "Noto Serif TC", "PingFang TC", "Microsoft JhengHei", serif;
-      background: var(--bg);
-      color: var(--ink);
-      min-height: 100vh;
-    }
-
-    .marquee-bar {
-      background: var(--ink);
-      color: #f8e5b5;
-      padding: 8px 0;
-      overflow: hidden;
-      white-space: nowrap;
-      font-size: 0.95rem;
-      letter-spacing: 1px;
-    }
-    .marquee-track {
-      display: inline-block;
-      padding-left: 100%;
-      animation: marquee 18s linear infinite;
-    }
-    @keyframes marquee {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-100%); }
-    }
-
-    .container {
-      max-width: 1000px;
-      margin: 0 auto;
-      padding: 20px 16px 48px;
-    }
-
-    .header-grid {
-      display: grid;
-      grid-template-columns: 1fr 1.4fr 1fr;
-      gap: 16px;
-      align-items: center;
-      margin-bottom: 24px;
-    }
-    @media (max-width: 720px) {
-      .header-grid { grid-template-columns: 1fr; text-align: center; }
-    }
-    .card {
-      background: var(--paper);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      box-shadow: 0 3px 10px rgba(0,0,0,0.04);
-    }
-    .title-box {
-      text-align: center;
-      border: 2px solid var(--ink);
-      padding: 14px 10px;
-      border-radius: 12px;
-      background: var(--paper);
-    }
-    .title-box h1 {
-      margin: 0;
-      font-size: 1.75rem;
-      letter-spacing: 2px;
-    }
-    .streak-box {
-      text-align: center;
-      font-weight: bold;
-    }
-    .streak-num {
-      font-size: 1.8rem;
-      color: var(--accent);
-    }
-
-    select, button {
-      font-family: inherit;
-      font-size: 1rem;
-    }
-    select {
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #fff;
-      margin-top: 6px;
-    }
-
-    .action-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-    @media (max-width: 720px) {
-      .action-grid { grid-template-columns: 1fr; }
-    }
-    .big-btn {
-      width: 100%;
-      padding: 16px 14px;
-      border-radius: 12px;
-      border: 2px solid var(--ink);
-      background: var(--paper);
-      color: var(--ink);
-      font-size: 1.15rem;
-      font-weight: bold;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .big-btn:hover {
-      background: #f0e8da;
-      transform: translateY(-2px);
-    }
-    .big-btn.primary {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent-dark);
-    }
-    .big-btn.primary:hover {
-      background: var(--accent-dark);
-    }
-
-    .bottom-grid {
-      display: grid;
-      grid-template-columns: 1fr 1.3fr;
-      gap: 16px;
-    }
-    @media (max-width: 720px) {
-      .bottom-grid { grid-template-columns: 1fr; }
-    }
-    .section-title {
-      font-size: 1.15rem;
-      font-weight: bold;
-      border-bottom: 2px solid var(--border);
-      padding-bottom: 6px;
-      margin: 0 0 12px;
-    }
-    .score-row {
-      display: flex;
-      justify-content: space-between;
-      padding: 6px 0;
-      border-bottom: 1px dashed var(--border);
-    }
-    .lb-split {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-    }
-    .lb-list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-    }
-    .lb-list li {
-      padding: 6px 8px;
-      border-bottom: 1px dashed var(--border);
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .hidden { display: none !important; }
-    .status-bar {
-      font-size: 0.85rem;
-      color: var(--muted);
-      text-align: right;
-      margin-bottom: 8px;
-    }
-    .pill-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 10px 0 16px;
-    }
-    .pill {
-      padding: 7px 14px;
-      border-radius: 20px;
-      border: 1px solid var(--border);
-      background: #fff;
-      cursor: pointer;
-    }
-    .pill.active {
-      background: var(--ink);
-      color: #fff;
-      border-color: var(--ink);
-    }
-    .rule-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 12px 0 18px;
-      font-size: 0.95rem;
-    }
-    .rule-table th, .rule-table td {
-      border: 1px solid var(--border);
-      padding: 8px 10px;
-      text-align: center;
-    }
-    .rule-table th { background: #f0e8da; }
-
-    /* ========== 墨林科舉風小遊戲專用樣式 ========== */
-    .mode-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
-      gap: 8px;
-      margin: 10px 0 14px;
-    }
-    .mode-card {
-      background: #fff;
-      border: 1.5px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 8px;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .mode-card.active {
-      background: #fdf3f2;
-      border-color: var(--accent);
-      color: var(--accent-dark);
-    }
-    .mode-card .icon { font-size: 20px; margin-bottom: 3px; }
-    .mode-card .m-title { font-size: 13.5px; font-weight: 900; }
-    .mode-card .m-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
-
-    .rules-box {
-      background: var(--paper-dark);
-      border-left: 4px solid var(--accent);
-      padding: 10px 14px;
-      border-radius: 6px;
-      font-size: 13px;
-      line-height: 1.65;
-      margin-bottom: 14px;
-    }
-
-    .hud {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      background: var(--paper-dark);
-      padding: 10px;
-      border-radius: 8px;
-      text-align: center;
-      margin-bottom: 10px;
-    }
-    .hud-4 { grid-template-columns: repeat(4, 1fr); }
-    .hud-label { font-size: 11px; color: var(--muted); }
-    .hud-val { font-size: 14px; font-weight: 900; color: var(--ink); }
-
-    .timer-wrap {
-      width: 100%;
-      height: 10px;
-      background: #ddd2bc;
-      border-radius: 99px;
-      overflow: hidden;
-      margin-bottom: 4px;
-    }
-    .timer-bar { height: 100%; width: 100%; background: var(--jade); transition: width 0.1s linear, background-color 0.2s; }
-    .timer-text { text-align: right; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 10px; }
-
-    .timer-badge {
-      font-size: 1.05rem;
-      font-weight: bold;
-      color: var(--accent);
-      background: #fdf2f0;
-      border: 1px solid var(--accent);
-      padding: 4px 12px;
-      border-radius: 20px;
-    }
-    .timer-badge.urgent { background: var(--accent); color: #fff; }
-
-    .question-card {
-      background: #fff;
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      padding: 20px 16px;
-      margin-bottom: 12px;
-      text-align: center;
-      font-size: 18px;
-      font-weight: 700;
-      line-height: 1.6;
-      min-height: 90px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-    .topic-tag {
-      font-size: 11px;
-      background: var(--paper-dark);
-      color: var(--muted);
-      padding: 2px 8px;
-      border-radius: 99px;
-      font-weight: 700;
-    }
-
-    .quiz-options {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-top: 12px;
-    }
-    @media (max-width: 600px) { .quiz-options { grid-template-columns: 1fr; } }
-    .opt-btn {
-      padding: 14px;
-      border-radius: 10px;
-      border: 1.5px solid var(--border);
-      background: #fff;
-      cursor: pointer;
-      text-align: left;
-      transition: 0.15s;
-      font-weight: 600;
-    }
-    .opt-btn:hover:not(:disabled) { background: #f2ece1; }
-    .opt-btn.correct { background: #e3f3ec; border-color: #2e7d5b; color: #1a543b; }
-    .opt-btn.wrong { background: #fdecea; border-color: var(--accent); color: var(--accent-dark); }
-
-    .tf-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-top: 10px;
-    }
-    .tf-btn {
-      padding: 18px 10px;
-      border-radius: 10px;
-      border: 2px solid var(--border);
-      font-size: 20px;
-      font-weight: 900;
-      cursor: pointer;
-    }
-    .tf-btn.tf-true { background: #e3f3ec; border-color: #2e7d5b; color: #1a543b; }
-    .tf-btn.tf-false { background: #fdecea; border-color: var(--accent); color: var(--accent-dark); }
-
-    .match-board {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin: 12px 0;
-    }
-    .match-col { display: flex; flex-direction: column; gap: 8px; }
-    .match-item {
-      padding: 12px 10px;
-      background: #fff;
-      border: 1.5px solid var(--border);
-      border-radius: 8px;
-      text-align: center;
-      font-size: 13.5px;
-      font-weight: 700;
-      cursor: pointer;
-      min-height: 56px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.15s;
-    }
-    .match-item.selected { background: #fff3cd; border-color: var(--gold); transform: scale(1.02); }
-    .match-item.matched { background: #e3f3ec; border-color: #2e7d5b; color: #1a543b; opacity: 0.55; pointer-events: none; }
-    .match-item.wrong { background: #fdecea; border-color: var(--accent); }
-
-    .flip-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin: 12px 0;
-    }
-    @media (max-width: 560px) { .flip-grid { grid-template-columns: repeat(2, 1fr); } }
-    .flip-card {
-      aspect-ratio: 3 / 4;
-      perspective: 700px;
-      cursor: pointer;
-    }
-    .flip-inner {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      transition: transform 0.45s;
-      transform-style: preserve-3d;
-    }
-    .flip-card.flipped .flip-inner,
-    .flip-card.matched .flip-inner { transform: rotateY(180deg); }
-    .flip-front, .flip-back {
-      position: absolute;
-      inset: 0;
-      backface-visibility: hidden;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 6px;
-      font-weight: 700;
-      border: 1.5px solid var(--border);
-    }
-    .flip-front {
-      background: var(--jade);
-      color: #f6f0e2;
-      font-size: 22px;
-      background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0, rgba(255,255,255,0.06) 4px, transparent 4px, transparent 8px);
-    }
-    .flip-back {
-      background: #fff;
-      color: var(--ink);
-      transform: rotateY(180deg);
-      font-size: 12.5px;
-      line-height: 1.35;
-      overflow-y: auto;
-    }
-    .flip-card.matched .flip-back { background: #e3f3ec; border-color: #2e7d5b; color: #1a543b; }
-
-    .grid-board {
-      display: grid;
-      gap: 8px;
-      margin: 10px 0;
-    }
-    .grid-cell {
-      background: #fff;
-      border: 1.5px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 8px;
-      text-align: left;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: flex-start;
-      min-height: 84px;
-      word-break: break-word;
-      overflow-wrap: anywhere;
-    }
-    .grid-cell:hover { background: var(--paper-dark); }
-    .grid-cell .gc-term { font-size: 13px; font-weight: 900; color: var(--ink); margin-bottom: 5px; line-height: 1.4; }
-    .grid-cell .gc-meaning { font-size: 12px; color: var(--jade); font-weight: 600; line-height: 1.4; }
-    @media (max-width: 640px) {
-      .grid-board { grid-template-columns: 1fr !important; }
-      .grid-cell { min-height: auto; padding: 12px 10px; }
-      .hud-4 { grid-template-columns: repeat(2, 1fr); }
-    }
-    .grid-cell.wrong { background: #fdecea; border-color: var(--accent); }
-    .grid-cell.correct { background: #e3f3ec; border-color: #2e7d5b; }
-
-    .cloze-blank {
-      display: inline-block;
-      min-width: 84px;
-      padding: 2px 10px;
-      margin: 0 4px;
-      border-bottom: 2.5px dashed var(--accent);
-      color: var(--accent);
-      font-weight: 900;
-    }
-
-    .feedback-bar {
-      margin-top: 10px;
-      padding: 9px 12px;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: 700;
-      text-align: center;
-    }
-    .stage-badge {
-      display: inline-block;
-      padding: 6px 18px;
-      border-radius: 99px;
-      background: var(--gold);
-      color: #fff;
-      font-weight: 900;
-      font-size: 16px;
-      margin-bottom: 10px;
-    }
-
-    .avatar-stage {
-      width: 150px; height: 170px; margin: 0 auto;
-      background: radial-gradient(circle at 50% 40%, #fffdf8 0%, #ebe1cc 100%);
-      border: 2px solid var(--border); border-radius: 14px;
-      display: flex; align-items: center; justify-content: center;
-      position: relative; overflow: hidden;
-    }
-    .rank-badge {
-      display: inline-block; padding: 3px 10px; border-radius: 99px;
-      background: var(--gold); color: #fff; font-size: 0.82rem; font-weight: bold;
-    }
-    .shop-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px;
-    }
-    .shop-item {
-      background: #fff; border: 1.5px solid var(--border); border-radius: 10px;
-      padding: 10px; text-align: center; display: flex; flex-direction: column; gap: 6px;
-    }
-    .shop-item.owned { border-color: var(--jade); background: #f2f8f7; }
-    .shop-item.equipped { border-color: var(--gold); background: #fff9ec; }
-    .reward-card {
-      background: #fff; border: 1.5px solid var(--border); border-radius: 10px;
-      padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-    }
-
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DSE 閱讀 5** 闖關</title>
+<style>
+  :root {
+    --bg: #f6f1e7; --card: #fffdf9; --ink: #2b2118;
+    --primary: #7c241b; --gold: #c9972c; --border: #dfd3c0; --muted: #786a5c;
+  }
+  * { box-sizing: border-box; font-family: "Noto Serif TC", "PingFang TC", "Microsoft JhengHei", serif; }
+  body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.5; }
+  .topbar { background: #1f1712; color: #f6e7c1; padding: 8px 18px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+  .container { max-width: 1080px; margin: 18px auto; padding: 0 16px 48px; }
+  .header-grid { display: grid; grid-template-columns: 270px 1fr 220px; gap: 14px; align-items: stretch; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; box-shadow: 0 3px 10px rgba(0,0,0,.04); }
+  .avatar-mini { width: 56px; height: 64px; border: 1px solid var(--border); border-radius: 10px; background: #faf4e8; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .badge { display: inline-block; background: #f3dfb0; color: #6e4e08; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: bold; }
+  .title-card { display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; letter-spacing: 2px; }
+  .streak-card { text-align: center; display: flex; flex-direction: column; justify-content: center; }
+  .streak-num { font-size: 32px; font-weight: 800; color: var(--primary); }
+  .mode-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 16px 0; }
+  .btn { cursor: pointer; border: 1px solid var(--ink); background: var(--card); color: var(--ink); border-radius: 12px; padding: 12px 16px; font-size: 15px; font-weight: 700; transition: .15s; }
+  .btn:hover { background: #f2e8d6; }
+  .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn.primary:hover { background: #621b14; }
+  .btn.gold { border-color: var(--gold); color: #6e4e08; background: #fff9eb; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .stat-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 14px; }
+  .mg-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+  .mg-item { border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: #faf6ee; font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+  .mg-item .score { color: var(--primary); font-weight: 800; }
+  .passage-bar { display: flex; gap: 10px; align-items: center; justify-content: center; margin-bottom: 14px; flex-wrap: wrap; }
+  select, input[type=number] { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-size: 14px; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; z-index: 99; padding: 16px; }
+  .modal { background: var(--card); border-radius: 16px; max-width: 860px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 22px; border: 2px solid var(--border); }
+  .opt-btn { width: 100%; text-align: left; padding: 11px 14px; margin: 7px 0; border-radius: 10px; border: 1px solid var(--border); background: #fff; cursor: pointer; font-size: 15px; }
+  .opt-btn:hover { background: #f6eedf; }
+  .shop-grid { display: grid; grid-template-columns: 220px 1fr; gap: 16px; }
+  .shop-items-wrap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .item-chip { border: 1px solid var(--border); padding: 10px 8px; border-radius: 10px; cursor: pointer; font-size: 13px; background: #fff; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; transition: .15s; }
+  .item-chip:hover { background: #faf4e8; }
+  .item-chip.owned { border-color: #2f7a3e; background: #f0f9f2; }
+  .item-chip.active { border: 2px solid var(--primary); }
+  @media (max-width: 820px) {
+    .header-grid, .grid-2, .mode-row, .shop-grid { grid-template-columns: 1fr; }
+    .mg-grid, .shop-items-wrap { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
 </head>
 <body>
 
-  <div class="marquee-bar">
-    <div class="marquee-track" id="marqueeText">
-      正在同步 Google Sheet 最新排行榜...
+<div class="topbar">
+  <span id="marquee">載入排行榜中...</span>
+  <span id="syncStatus">同步中...</span>
+</div>
+
+<div class="container">
+  <div class="header-grid">
+    <div class="card" style="display:flex;gap:12px;align-items:center;">
+      <div class="avatar-mini" id="miniAvatar"></div>
+      <div style="flex:1;min-width:0;">
+        <div style="margin-bottom:4px;">個人資料 <span class="badge" id="rankBadge">童生</span></div>
+        <select id="studentSelect" style="width:100%;margin-bottom:4px;"></select>
+        <div style="font-size:12px;color:var(--muted);">可用文銀：<strong id="silverVal">0</strong></div>
+      </div>
+    </div>
+    <div class="card title-card">DSE 閱讀 5** 闖關</div>
+    <div class="card streak-card">
+      <div style="font-size:13px;color:var(--muted);">本月連續登入日數</div>
+      <div class="streak-num" id="streakVal">0 天</div>
     </div>
   </div>
 
-  <div class="container">
-    <div class="status-bar" id="syncStatus">連線狀態：初始化中...</div>
-
-    <!-- 1. 主畫面 -->
-    <div id="homeView">
-      <div class="header-grid">
-        <div class="card" style="display:flex; gap:10px; align-items:center;">
-          <div id="homeAvatarMini" style="width:54px; height:60px; flex-shrink:0; background:#ebe1cc; border:1px solid var(--border); border-radius:8px; display:flex; align-items:center; justify-content:center; cursor:pointer;" onclick="openShopView()" title="點擊進入衣冠鋪"></div>
-          <div style="flex:1; min-width:0;">
-            <div style="font-weight:bold; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span>個人資料</span>
-              <span class="rank-badge" id="homeRankBadge">Lv.1 童生</span>
-            </div>
-            <select id="studentSelect">
-              <option value="">-- 請選取你的學校電郵 --</option>
-            </select>
-            <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">可用文銀：<strong id="homeAvailSilver" style="color:var(--accent);">0</strong></div>
-          </div>
-        </div>
-
-        <div class="title-box">
-          <h1>DSE 閱讀 5** 闖關</h1>
-        </div>
-
-        <div class="card streak-box">
-          <div>本月連續登入日數</div>
-          <div class="streak-num"><span id="streakDays">0</span> 天</div>
-        </div>
-      </div>
-
-      <div class="action-grid">
-        <div>
-          <button class="big-btn" id="btnOpenGame">小遊戲（七大模式）</button>
-        </div>
-        <div>
-          <button class="big-btn primary" id="btnStartDaily">每日快測</button>
-          <select id="dailyPassageSelect">
-            <option value="綜合題目">綜合題目 (Default)</option>
-          </select>
-        </div>
-        <div>
-          <button class="big-btn" id="btnOpenExam">計分測驗</button>
-        </div>
-      </div>
-
-      <div class="bottom-grid">
-        <div class="card">
-          <div class="section-title">本月每日快測積分（每月重設）</div>
-          <div class="score-row">
-            <span>連續登入得分</span>
-            <strong id="myLoginScore">0</strong>
-          </div>
-          <div class="score-row">
-            <span>每日快測得分</span>
-            <strong id="myDailyScore">0</strong>
-          </div>
-          <div class="section-title" style="margin-top:16px;">計分測驗積分</div>
-          <div class="score-row">
-            <span>計分測驗總分</span>
-            <strong id="myExamScore">0</strong>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="section-title">本月積分排行榜 Top 3 <span id="lbMonthTag" style="font-size:0.85rem; color:var(--muted); font-weight:normal;">(每月 1 日重置)</span></div>
-          <div class="lb-split">
-            <div>
-              <div style="font-weight:bold; margin-bottom:6px;">每日快測</div>
-              <ol class="lb-list" id="dailyLbList">
-                <li>1. —</li><li>2. —</li><li>3. —</li>
-              </ol>
-            </div>
-            <div>
-              <div style="font-weight:bold; margin-bottom:6px;">計分測驗</div>
-              <ol class="lb-list" id="examLbList">
-                <li>1. —</li><li>2. —</li><li>3. —</li>
-              </ol>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
-        <button class="big-btn" id="btnOpenShop" style="border-color:var(--gold);">🛍️ 墨林衣冠鋪（模擬人／換裝／折扣）</button>
-        <button class="big-btn" id="btnOpenRewards" style="border-color:var(--jade);">🎁 功名與御賜賞格（真實獎品兌換）</button>
-      </div>
-      <div class="card" style="margin-top:16px;">
-        <div class="section-title">本月小遊戲各模式最高得分龍虎榜</div>
-        <div id="mgLbGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:10px;"></div>
-      </div>
-    </div>
-
-    <!-- 2. 計分測驗設定頁（進級制說明 + 選篇開始） -->
-    <div id="examSetupView" class="card hidden">
-      <div class="section-title">計分測驗設定（限時疾答・進級闖關制）</div>
-      <div style="margin-bottom:14px;">
-        <strong>選擇測驗篇章：</strong>
-        <select id="examPassageSelect"></select>
-      </div>
-      <table class="rule-table">
-        <thead>
-          <tr><th>關卡</th><th>題數</th><th>每題限時</th><th>每題分數</th><th>關卡滿分</th><th>晉級門檻</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>第 1 關</td><td>5 題</td><td>25 秒</td><td>2 分</td><td>10 分</td><td>≥ 6 分（答對 3 題）</td></tr>
-          <tr><td>第 2 關</td><td>5 題</td><td>20 秒</td><td>4 分</td><td>20 分</td><td>≥ 12 分（答對 3 題）</td></tr>
-          <tr><td>第 3 關</td><td>5 題</td><td>18 秒</td><td>8 分</td><td>40 分</td><td>≥ 24 分（答對 3 題）</td></tr>
-          <tr><td>第 4 關</td><td>3 題</td><td>15 秒</td><td>10 分</td><td>30 分</td><td>四關總分 ≥ 80 解鎖比較題</td></tr>
-        </tbody>
-      </table>
-      <div style="background:var(--paper-dark); border-left:4px solid var(--gold); padding:12px 14px; border-radius:8px; margin-bottom:16px;">
-        <div style="font-weight:bold; margin-bottom:6px;">🎲 分數押注（可選・以現有計分測驗總分押注）</div>
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
-          <span>可用分數：<strong id="examAvailScore">0</strong> 分</span>
-          <label for="examBetInput">押注分數：</label>
-          <input id="examBetInput" type="number" min="0" value="0" style="width:110px; padding:6px 10px; border-radius:8px; border:1px solid var(--border); font-size:1rem;" />
-        </div>
-        <div style="font-size:0.88rem; color:var(--muted); line-height:1.6;">
-          • 只通第 1 關（未達第 2 關）：<strong>全失</strong>（扣除押注分）<br>
-          • 只通第 2 關（止步第 2 關）：<strong>失一半</strong>（扣除押注分 × 0.5）<br>
-          • 達到第 3 關：<strong>額外 +1 倍</strong>押注分<br>
-          • 達到第 4 關：<strong>額外 +1.5 倍</strong>押注分<br>
-          • 完成終極挑戰關：<strong>額外 +2 倍</strong>押注分
-        </div>
-      </div>
-      <div style="display:flex; gap:12px;">
-        <button class="big-btn primary" id="btnStartExam">從第 1 關開始闖關</button>
-        <button class="big-btn" id="btnExamBack">返回首頁</button>
-      </div>
-    </div>
-
-    <!-- 3. 小遊戲設定頁（墨林科舉風七大模式） -->
-    <div id="gameSetupView" class="card hidden">
-      <div class="section-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <span>小遊戲設定（參考「詩詞語譯・墨林科舉」七大模式）</span>
-        <button id="btnRandomGame" type="button" style="background:var(--gold); color:#fff; border:none; border-radius:20px; padding:6px 14px; font-weight:bold; cursor:pointer; font-size:0.9rem;">🎲 隨機組合（選篇＋遊戲＋題型）</button>
-      </div>
-      <div><strong>遊戲類別（單選）：</strong></div>
-      <div class="mode-grid" id="modeGrid">
-        <div class="mode-card active" data-mode="mg_exam"><div class="icon">📜</div><div class="m-title">科舉闖關</div><div class="m-desc">4關等級制・選擇題</div></div>
-        <div class="mode-card" data-mode="mg_match"><div class="icon">🔗</div><div class="m-title">字詞配對</div><div class="m-desc">5條生命值・防亂猜</div></div>
-        <div class="mode-card" data-mode="mg_flip"><div class="icon">🂠</div><div class="m-title">水墨翻牌</div><div class="m-desc">5條生命值・記憶配對</div></div>
-        <div class="mode-card" data-mode="mg_speed"><div class="icon">⚡</div><div class="m-title">限時疾答</div><div class="m-desc">4級是非題・遞減秒數</div></div>
-        <div class="mode-card" data-mode="mg_grid"><div class="icon">🔍</div><div class="m-title">詞海尋蹤</div><div class="m-desc">2×2至5×5・挑錯字</div></div>
-        <div class="mode-card" data-mode="mg_streak"><div class="icon">🔥</div><div class="m-title">連擊擂台</div><div class="m-desc">4級選擇題・連勝挑戰</div></div>
-        <div class="mode-card" data-mode="mg_cloze"><div class="icon">✍️</div><div class="m-title">詩句填空</div><div class="m-desc">4級填空・點選歸位</div></div>
-      </div>
-      <div class="rules-box" id="mgRulesBox"></div>
-
-      <div><strong>選擇篇章（多選）：</strong>
-        <button id="btnPassageAll">全選</button>
-        <button id="btnPassageClear">清除</button>
-      </div>
-      <div class="pill-group" id="passagePills"></div>
-
-      <div><strong>選擇題型（多選）：</strong>
-        <button id="btnTypeAll">全選</button>
-        <button id="btnTypeClear">清除</button>
-      </div>
-      <div class="pill-group" id="typePills"></div>
-
-      <div style="display:flex; gap:12px; margin-top:16px;">
-        <button class="big-btn primary" id="btnStartGame">開始挑戰</button>
-        <button class="big-btn" id="btnGameBack">返回首頁</button>
-      </div>
-    </div>
-
-    <!-- 4. 每日快測 / 計分測驗 作答畫面 -->
-    <div id="quizView" class="card hidden">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-        <strong id="quizModeTitle">每日快測</strong>
-        <span id="quizScoreTag" style="color:var(--ok); font-weight:bold;"></span>
-        <span id="quizProgress">1 / 5</span>
-        <span id="quizTimer" class="timer-badge hidden"></span>
-      </div>
-      <div id="quizPassageTag" style="color:var(--accent); font-size:0.9rem; margin-bottom:6px;"></div>
-      <div id="quizQuestionText" style="font-size:1.25rem; font-weight:bold; line-height:1.5;"></div>
-      <div class="quiz-options" id="quizOptions"></div>
-      <div id="quizFeedback" style="margin-top:14px; font-weight:bold;"></div>
-      <div style="margin-top:18px; display:flex; gap:12px;">
-        <button id="nextBtn" class="big-btn primary hidden">下一題</button>
-        <button id="btnQuitQuiz" class="big-btn">返回首頁</button>
-      </div>
-    </div>
-
-    <!-- 5. 小遊戲：科舉闖關 & 連擊擂台 -->
-    <div id="mgChoiceView" class="card hidden">
-      <div class="hud">
-        <div><div class="hud-label">當前關卡</div><div class="hud-val" id="mgHudLevel">第一關</div></div>
-        <div><div class="hud-label">進度 / 達標</div><div class="hud-val" id="mgHudProgress">1/8</div></div>
-        <div><div class="hud-label">累計總分</div><div class="hud-val" id="mgHudScore">0 分</div></div>
-      </div>
-      <div class="timer-wrap"><div class="timer-bar" id="mgTimerBar"></div></div>
-      <div class="timer-text" id="mgTimerText">剩餘 25.0 秒</div>
-      <div class="question-card" id="mgQuestionCard"></div>
-      <div class="quiz-options" id="mgOptionsGrid"></div>
-      <div class="feedback-bar hidden" id="mgFeedbackBar"></div>
-      <button class="big-btn" style="margin-top:14px;" onclick="mgQuit()">返回首頁</button>
-    </div>
-
-    <!-- 6. 小遊戲：字詞配對 -->
-    <div id="mgMatchView" class="card hidden">
-      <div class="hud hud-4">
-        <div><div class="hud-label">關卡進度</div><div class="hud-val" id="mgMatchProg">第一關 (0/6)</div></div>
-        <div><div class="hud-label">生命值</div><div class="hud-val" id="mgMatchLives">❤️❤️❤️❤️❤️</div></div>
-        <div><div class="hud-label">得分</div><div class="hud-val" id="mgMatchScore">0 分</div></div>
-        <div><div class="hud-label">剩餘機會</div><div class="hud-val" id="mgMatchLivesNum">5 次</div></div>
-      </div>
-      <p style="text-align:center; font-size:13px; color:var(--muted); margin:6px 0;">先點擊左方「題目」，再點擊右方對應的「正確答案」（每關 5 次失誤機會）</p>
-      <div class="match-board">
-        <div class="match-col" id="mgMatchLeft"></div>
-        <div class="match-col" id="mgMatchRight"></div>
-      </div>
-      <div class="feedback-bar hidden" id="mgMatchFeedback"></div>
-      <button class="big-btn" style="margin-top:14px;" onclick="mgQuit()">返回首頁</button>
-    </div>
-
-    <!-- 7. 小遊戲：水墨翻牌 -->
-    <div id="mgFlipView" class="card hidden">
-      <div class="hud hud-4">
-        <div><div class="hud-label">關卡進度</div><div class="hud-val" id="mgFlipProg">第一關 (0/3)</div></div>
-        <div><div class="hud-label">生命值</div><div class="hud-val" id="mgFlipLives">❤️❤️❤️❤️❤️</div></div>
-        <div><div class="hud-label">得分</div><div class="hud-val" id="mgFlipScore">0 分</div></div>
-        <div><div class="hud-label">翻牌步數</div><div class="hud-val" id="mgFlipMoves">0 步</div></div>
-      </div>
-      <p style="text-align:center; font-size:13px; color:var(--muted); margin:6px 0;">翻開兩張水墨牌，將「題目」與「正確答案」配成一對！</p>
-      <div class="flip-grid" id="mgFlipGrid"></div>
-      <div class="feedback-bar hidden" id="mgFlipFeedback"></div>
-      <button class="big-btn hidden" id="mgFlipCoverBtn" onclick="mgCoverMismatch()" style="margin-top:10px;">按一下立即蓋回牌面</button>
-      <button class="big-btn" style="margin-top:12px;" onclick="mgQuit()">返回首頁</button>
-    </div>
-
-    <!-- 8. 小遊戲：限時疾答（是非題） -->
-    <div id="mgSpeedView" class="card hidden">
-      <div class="hud hud-4">
-        <div><div class="hud-label">當前等級</div><div class="hud-val" id="mgSpeedLevel">第一級</div></div>
-        <div><div class="hud-label">題目進度</div><div class="hud-val" id="mgSpeedProg">1/8</div></div>
-        <div><div class="hud-label">每題限時</div><div class="hud-val" id="mgSpeedTime">25 秒</div></div>
-        <div><div class="hud-label">累計總分</div><div class="hud-val" id="mgSpeedScore">0 分</div></div>
-      </div>
-      <div class="timer-wrap"><div class="timer-bar" id="mgSpeedTimerBar"></div></div>
-      <div class="timer-text" id="mgSpeedTimerText">剩餘 25.0 秒</div>
-      <div class="question-card" id="mgSpeedCard"></div>
-      <div class="tf-grid">
-        <button class="tf-btn tf-true" id="mgSpeedTrueBtn" onclick="mgAnswerSpeed(true)">⭕ 正確</button>
-        <button class="tf-btn tf-false" id="mgSpeedFalseBtn" onclick="mgAnswerSpeed(false)">❌ 錯誤</button>
-      </div>
-      <div class="feedback-bar hidden" id="mgSpeedFeedback"></div>
-      <button class="big-btn" style="margin-top:14px;" onclick="mgQuit()">返回首頁</button>
-    </div>
-
-    <!-- 9. 小遊戲：詞海尋蹤（2x2 -> 5x5 挑錯字） -->
-    <div id="mgGridView" class="card hidden">
-      <div class="hud hud-4">
-        <div><div class="hud-label">當前等級</div><div class="hud-val" id="mgGridLevel">第一級 (2×2)</div></div>
-        <div><div class="hud-label">題目進度</div><div class="hud-val" id="mgGridProg">1/8</div></div>
-        <div><div class="hud-label">生命值</div><div class="hud-val" id="mgGridLives">❤️❤️❤️❤️❤️</div></div>
-        <div><div class="hud-label">累計總分</div><div class="hud-val" id="mgGridScore">0 分</div></div>
-      </div>
-      <div class="timer-wrap"><div class="timer-bar" id="mgGridTimerBar"></div></div>
-      <div class="timer-text" id="mgGridTimerText">剩餘 25.0 秒</div>
-      <p style="text-align:center; font-size:13px; color:var(--muted); margin-bottom:6px;">找出唯一配對<strong>錯誤</strong>的一格！（全級維持 25 秒）</p>
-      <div class="grid-board" id="mgGridBoard"></div>
-      <div class="feedback-bar hidden" id="mgGridFeedback"></div>
-      <button class="big-btn" style="margin-top:14px;" onclick="mgQuit()">返回首頁</button>
-    </div>
-
-    <!-- 10. 小遊戲：詩句填空 -->
-    <div id="mgClozeView" class="card hidden">
-      <div class="hud hud-4">
-        <div><div class="hud-label">當前等級</div><div class="hud-val" id="mgClozeLevel">第一級</div></div>
-        <div><div class="hud-label">題目進度</div><div class="hud-val" id="mgClozeProg">1/8</div></div>
-        <div><div class="hud-label">每題限時</div><div class="hud-val" id="mgClozeTime">25 秒</div></div>
-        <div><div class="hud-label">累計總分</div><div class="hud-val" id="mgClozeScore">0 分</div></div>
-      </div>
-      <div class="timer-wrap"><div class="timer-bar" id="mgClozeTimerBar"></div></div>
-      <div class="timer-text" id="mgClozeTimerText">剩餘 25.0 秒</div>
-      <div class="question-card" id="mgClozeCard"></div>
-      <div class="quiz-options" id="mgClozeOptions"></div>
-      <div class="feedback-bar hidden" id="mgClozeFeedback"></div>
-      <button class="big-btn" style="margin-top:14px;" onclick="mgQuit()">返回首頁</button>
-    </div>
-
-    <!-- 11. 小遊戲過關與結算畫面 -->
-    <div id="mgStageView" class="card hidden" style="text-align:center;">
-      <div class="stage-badge" id="mgStageBadge">過關！</div>
-      <h2 id="mgStageTitle" style="margin:6px 0 10px;">恭喜晉級</h2>
-      <p id="mgStageDesc" style="color:var(--muted); line-height:1.7; margin-bottom:20px;"></p>
-      <div style="display:flex; gap:12px;">
-        <button class="big-btn primary" id="mgStageNextBtn">進入下一關</button>
-        <button class="big-btn" id="mgStageHomeBtn" onclick="mgQuit()">返回首頁</button>
-      </div>
-    </div>
-
-    <!-- 12. 墨林衣冠鋪（模擬人換裝＋等級折扣商店） -->
-    <div id="shopView" class="card hidden">
-      <div class="section-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <span>🛍️ 墨林衣冠鋪（模擬人換裝與商店）</span>
-        <button class="pill" onclick="showView('homeView')">返回首頁</button>
-      </div>
-      <div style="display:grid; grid-template-columns:220px 1fr; gap:16px; align-items:start;">
-        <div style="text-align:center; background:var(--paper-dark); padding:14px; border-radius:12px;">
-          <div class="avatar-stage" id="shopAvatarStage"></div>
-          <div style="margin-top:8px; font-weight:bold;" id="shopRankInfo">Lv.1 童生（原價）</div>
-          <div style="font-size:0.88rem; color:var(--muted); margin-top:4px;">
-            總賺取積分：<strong id="shopTotalEarned">0</strong><br>
-            可用文銀：<strong id="shopAvailSilver" style="color:var(--accent);">0</strong><br>
-            已擁有裝備：<strong id="shopOwnedCount">0</strong> 件
-          </div>
-          <div style="margin-top:10px; display:flex; justify-content:center; gap:6px;">
-            <button class="pill" id="btnBodyMale" onclick="setAvatarBase('male')">書生</button>
-            <button class="pill" id="btnBodyFemale" onclick="setAvatarBase('female')">才女</button>
-          </div>
-          <div style="margin-top:6px; display:flex; justify-content:center; gap:6px;">
-            <button class="pill" onclick="setAvatarSkin('#fde2c4')">白皙</button>
-            <button class="pill" onclick="setAvatarSkin('#f5cfa0')">自然</button>
-            <button class="pill" onclick="setAvatarSkin('#d9a773')">健康</button>
-          </div>
-          <button class="big-btn primary" style="margin-top:12px; padding:10px; font-size:0.95rem;" onclick="saveAvatarChanges(0)">儲存目前造型</button>
-        </div>
-        <div>
-          <div style="font-weight:bold; margin-bottom:6px;">點擊商品可「購買」或「穿戴／卸下」（系統自動套用等級折扣）</div>
-          <div class="shop-grid" id="shopItemsGrid"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 13. 功名與御賜賞格（真實獎品兌換區） -->
-    <div id="rewardsView" class="card hidden">
-      <div class="section-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <span>🎁 功名晉級與御賜賞格（真實獎品兌換）</span>
-        <button class="pill" onclick="showView('homeView')">返回首頁</button>
-      </div>
-      <div style="background:var(--paper-dark); border-left:4px solid var(--gold); padding:12px 14px; border-radius:8px; margin-bottom:14px; font-size:0.92rem; line-height:1.6;">
-        <div>目前功名：<strong id="rwRankTitle">Lv.1 童生</strong> ｜ 歷史總積分：<strong id="rwTotalEarned">0</strong> ｜ 已擁有衣冠：<strong id="rwOwnedCount">0</strong> 件 ｜ 可用文銀：<strong id="rwAvailSilver" style="color:var(--accent);">0</strong></div>
-        <div style="color:var(--muted); margin-top:4px;">💡 排行榜每月 1 日重置，讓同學每月重新競逐；已購衣冠、功名等級與可用文銀會永久保留。兌換真實獎品後會產生核銷碼，請截圖向老師領取。</div>
-      </div>
-      <div id="rewardsList" style="display:flex; flex-direction:column; gap:10px;"></div>
-    </div>
-
+  <div class="mode-row">
+    <button class="btn" onclick="openMinigameMenu()">小遊戲（七大模式）</button>
+    <button class="btn primary" onclick="startDailyQuiz()">每日快測</button>
+    <button class="btn" onclick="openExamSetup()">計分測驗</button>
   </div>
 
-  <script>
-    var GAS_API_URL = 'https://script.google.com/macros/s/AKfycbx6G-_ssqzHPZEsEYJEQNPX6ttUqbPVdKmdSJkMap_BR_f6I3OqCeAIx_g15MtUVWM3/exec';
+  <div class="passage-bar">
+    <label for="passageSelect"><strong>篇章選擇：</strong></label>
+    <select id="passageSelect"><option value="ALL">綜合題目 (Default ×16)</option></select>
+    <span style="font-size:12px;color:var(--muted);">（綜合題目於每日快測享 ×16 加乘）</span>
+  </div>
 
-    var STANDARD_PASSAGES = [
-      '《六國論》', '《出師表》', '《師說》', '《逍遙遊》',
-      '《魚我所欲也》', '《勸學》', '《詞三首·念奴嬌》', '《詞三首·青玉案》',
-      '《詞三首·聲聲慢》', '《詩三首·山居秋暝》', '《詩三首·登樓》', '《詩三首·月下獨酌》',
-      '《廉頗藺相如列傳》', '《論仁、論孝、論君子》', '《始得西山宴遊記》', '《岳陽樓記》'
-    ];
+  <div class="grid-2">
+    <div class="card">
+      <h3 style="margin:0 0 8px;">本月每日快測積分（每月重設）</h3>
+      <div class="stat-row"><span>連續登入加乘得分</span><strong id="myDailyBonus">0</strong></div>
+      <div class="stat-row"><span>每日快測得分（當日限 1 次）</span><strong id="myDailyScore">0</strong></div>
+      <h3 style="margin:14px 0 8px;">計分測驗積分</h3>
+      <div class="stat-row"><span>計分測驗總分</span><strong id="myExamScore">0</strong></div>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 8px;">本月積分排行榜 Top 3 <small style="font-weight:normal;color:var(--muted);">（<span id="monthLabel"></span>・每月1日重置）</small></h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div><strong>每日快測</strong><div id="topDaily"></div></div>
+        <div><strong>計分測驗</strong><div id="topExam"></div></div>
+      </div>
+    </div>
+  </div>
 
-    var EXAM_LEVEL_CONFIG = {
-      1: { label: '第1關', count: 5, timePerQ: 25, pointsPerQ: 2, passScore: 6 },
-      2: { label: '第2關', count: 5, timePerQ: 20, pointsPerQ: 4, passScore: 12 },
-      3: { label: '第3關', count: 5, timePerQ: 18, pointsPerQ: 8, passScore: 24 },
-      4: { label: '第4關', count: 3, timePerQ: 15, pointsPerQ: 10, passScore: 0 },
-      5: { label: '終極挑戰', count: 3, timePerQ: 20, pointsPerQ: 0, passScore: 0 }
-    };
+  <div class="grid-2">
+    <button class="btn gold" onclick="openShop()">墨林衣冠鋪（模擬人換裝 / 10 種造型）</button>
+    <button class="btn" onclick="openRewards()">功名與御賜賞格（真實獎品兌換）</button>
+  </div>
 
-    // 墨林科舉七大模式設定
-    var MG_EXAM_LEVELS = [
-      { name: '第一關', rank: '童生試', count: 8, time: 25, pass: 4, points: 1, passTitle: '童生' },
-      { name: '第二關', rank: '秀才試', count: 6, time: 20, pass: 3, points: 3, passTitle: '秀才' },
-      { name: '第三關', rank: '舉人試', count: 4, time: 18, pass: 2, points: 8, passTitle: '舉人' },
-      { name: '第四關', rank: '殿試',   count: 2, time: 15, pass: 1, points: 21, passTitle: '狀元' }
-    ];
-    var MG_NEW_LEVELS = [
-      { name: '第一級', count: 8, time: 25, pass: 4, points: 1, gridSize: 2, passTitle: '童生' },
-      { name: '第二級', count: 6, time: 22, pass: 3, points: 3, gridSize: 3, passTitle: '秀才' },
-      { name: '第三級', count: 4, time: 19, pass: 2, points: 8, gridSize: 4, passTitle: '舉人' },
-      { name: '第四級', count: 3, time: 16, pass: 2, points: 14, gridSize: 5, passTitle: '狀元' }
-    ];
-    var MG_MATCH_LEVELS = [
-      { name: '第一關', pairs: 6, points: 1, passTitle: '配對童生' },
-      { name: '第二關', pairs: 8, points: 2, passTitle: '配對秀才' },
-      { name: '第三關', pairs: 10, points: 3, passTitle: '配對舉人' },
-      { name: '第四關', pairs: 12, points: 4, passTitle: '配對狀元' }
-    ];
-    var MG_FLIP_LEVELS = [
-      { name: '第一關', cards: 6, pairs: 3, points: 2, passTitle: '記憶童生' },
-      { name: '第二關', cards: 8, pairs: 4, points: 4, passTitle: '記憶秀才' },
-      { name: '第三關', cards: 10, pairs: 5, points: 6, passTitle: '記憶舉人' },
-      { name: '第四關', cards: 12, pairs: 6, points: 8, passTitle: '記憶狀元' }
-    ];
-    var MG_RULES_HTML = {
-      mg_exam: '<strong>📜 科舉闖關（選擇題｜滿分 100 分）：</strong>4 關遞進（8→6→4→2 題，限時 25→20→18→15 秒），每關最少答對一半才能晉級，否則遊戲完結。',
-      mg_match: '<strong>🔗 字詞配對（配對題｜滿分 100 分｜每關 5 條生命值）：</strong>左邊「題目」配右邊「正確答案」，4 關遞進（6→8→10→12 對）。',
-      mg_flip: '<strong>🂠 水墨翻牌（記憶配對｜滿分 100 分｜每關 5 條生命值）：</strong>3D 翻開水墨牌配對（6→8→10→12 張牌），配錯扣除 1 條生命值。',
-      mg_speed: '<strong>⚡ 限時疾答（是非判斷｜滿分 100 分）：</strong>4 級遞減秒數（25→22→19→16 秒），每關最少答對一半才能晉級，否則遊戲完結。',
-      mg_grid: '<strong>🔍 詞海尋蹤（挑錯字｜滿分 100 分｜每關 5 條生命值）：</strong>從 2×2→3×3→4×4→5×5 網格找出唯一配對錯誤的一格（全級維持 25 秒/題），選錯扣 1 條生命值。',
-      mg_streak: '<strong>🔥 連擊擂台（選擇題｜滿分 100 分）：</strong>4 級挑戰，即時統計最高連勝紀錄，每關最少答對一半才能晉級，否則遊戲完結。',
-      mg_cloze: '<strong>✍️ 詩句填空（點選歸位｜僅限原文背誦）：</strong>4 級填空挑戰，僅從「原文背誦」題型抽題，點選正確選項即時填入空白格。'
-    };
+  <div class="card">
+    <h3 style="margin:0 0 6px;">本月小遊戲各模式最高得分龍虎榜</h3>
+    <div class="mg-grid" id="mgBoard"></div>
+  </div>
+</div>
 
-    var MG_GAME_TITLES = {
-      mg_exam: '📜 科舉闖關',
-      mg_match: '🔗 字詞配對',
-      mg_flip: '🂠 水墨翻牌',
-      mg_speed: '⚡ 限時疾答',
-      mg_grid: '🔍 詞海尋蹤',
-      mg_streak: '🔥 連擊擂台',
-      mg_cloze: '✍️ 詩句填空'
-    };
+<!-- 通用彈窗 -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal" id="modalContent"></div>
+</div>
 
-    var selectedMgMode = 'mg_exam';
-    var appState = {
-      students: [], questions: [],
-      leaderboard: { allStats: [], dailyTop3: [], examTop3: [], minigameBest: {} },
-      currentEmail: '',
-      quiz: { mode: 'daily', level: 1, levelLabel: '', passage: '綜合題目', list: [], index: 0, score: 0, totalExamScore: 0, betAmount: 0, highestLevel: '第1關', timerId: null, timeLeft: 0, answered: false }
-    };
-    var mg = {
-      mode: 'mg_exam', pool: [], cursor: 0, levelIdx: 0, qIdx: 0, levelCorrect: 0, totalScore: 0, streak: 0, maxStreak: 0,
-      currentQs: [], timer: null, answered: false,
-      match: { pairs: [], selectedLeft: null, matchedCount: 0, lives: 5, locked: false },
-      flip: { flipped: [], matchedPairs: 0, totalPairs: 3, moves: 0, lives: 5, lock: false, mismatchTimer: null },
-      speed: { isTrue: true, correctAns: '', shownAns: '', qText: '' },
-      grid: { wrongIdx: 0, correctAns: '', qShort: '', lives: 5 },
-      cloze: { correctAns: '' }
-    };
+<script>
+// ★★★ 唯一需要修改的地方：將下方引號內換成你的 Google Apps Script 部署網址（結尾為 /exec）★★★
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbx6G-_ssqzHPZEsEYJEQNPX6ttUqbPVdKmdSJkMap_BR_f6I3OqCeAIx_g15MtUVWM3/exec';
 
-    try { appState.currentEmail = localStorage.getItem('dse_student_email') || ''; } catch (e) {}
+const MG_MODES = [
+  { code: 'mg_exam',   title: '科舉闖關' },
+  { code: 'mg_match',  title: '字詞配對' },
+  { code: 'mg_flip',   title: '水墨翻牌' },
+  { code: 'mg_speed',  title: '限時疾答' },
+  { code: 'mg_search', title: '詞海尋蹤' },
+  { code: 'mg_streak', title: '連擊擂台' },
+  { code: 'mg_cloze',  title: '詩句填空' }
+];
 
-    function shuffle(arr) {
-      var a = arr.slice();
-      for (var i = a.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
-        var t = a[i]; a[i] = a[j]; a[j] = t;
-      }
-      return a;
+// 墨林衣冠鋪：10 種個人造型（全部使用 SVG 渲染，不依賴外部圖片）
+const SHOP_ITEMS = [
+  { id:'eye_gentle',  cat:'eye',    name:'溫潤杏眼',   price:30  },
+  { id:'eye_sharp',   cat:'eye',    name:'凌厲劍眉眼', price:50  },
+  { id:'nose_small',  cat:'nose',   name:'秀氣挺鼻',   price:20  },
+  { id:'mouth_smile', cat:'mouth',  name:'微笑嘴型',   price:20  },
+  { id:'mouth_serene',cat:'mouth',  name:'沉靜嘴型',   price:30  },
+  { id:'hair_bun',    cat:'hair',   name:'書生束髻',   price:60  },
+  { id:'hair_long',   cat:'hair',   name:'飄逸長髮',   price:80  },
+  { id:'face_oval',   cat:'face',   name:'清俊瓜子臉', price:40  },
+  { id:'ear_jade',    cat:'ear',    name:'玉潤耳型',   price:30  },
+  { id:'outfit_blue', cat:'outfit', name:'青衫學子袍', price:120 },
+  { id:'outfit_red',  cat:'outfit', name:'朱紅狀元服', price:300 },
+  { id:'acc_cap',     cat:'acc',    name:'文士烏紗帽', price:150 },
+  { id:'acc_jade',    cat:'acc',    name:'白玉髮簪',   price:100 },
+  { id:'tool_fan',    cat:'tool',   name:'羽扇',       price:180 },
+  { id:'tool_brush',  cat:'tool',   name:'御賜毛筆',   price:200 },
+  { id:'shoe_cloth',  cat:'shoe',   name:'雲履布鞋',   price:50  }
+];
+const CAT_LABEL = {
+  eye:'眼睛', nose:'鼻子', mouth:'嘴巴', hair:'髮型', face:'面型',
+  ear:'耳型', outfit:'服飾', acc:'頭飾/髮飾', tool:'手持工具', shoe:'鞋款'
+};
+
+let STATE = { students: [], questions: [], rewards: [], leaderboard: null, currentEmail: '' };
+
+function el(id) { return document.getElementById(id); }
+function openModal(html) { el('modalContent').innerHTML = html; el('modalBg').style.display = 'flex'; }
+function closeModal() { el('modalBg').style.display = 'none'; }
+
+// SVG 模擬人產生器（支援 10 種部位）
+function renderAvatarSVG(av = {}, w = 48, h = 58) {
+  const eq = av.equipped || {};
+  const skin = av.skin || '#f5cfa0';
+  const outfitColor = eq.outfit === 'outfit_red' ? '#9e2020' : (eq.outfit === 'outfit_blue' ? '#2c4f6e' : '#cbb89d');
+  const eyeShape = eq.eye === 'eye_sharp'
+    ? `<path d="M16 23 L21 24 M27 24 L32 23" stroke="#222" stroke-width="2" fill="none"/>`
+    : `<circle cx="19" cy="24" r="1.6" fill="#222"/><circle cx="29" cy="24" r="1.6" fill="#222"/>`;
+  const mouthShape = eq.mouth === 'mouth_smile'
+    ? `<path d="M20 31 Q24 35 28 31" stroke="#6b2e2e" stroke-width="1.5" fill="none"/>`
+    : `<line x1="21" y1="32" x2="27" y2="32" stroke="#6b2e2e" stroke-width="1.5"/>`;
+  const hair = eq.hair === 'hair_long'
+    ? `<path d="M12 22 Q24 6 36 22 L38 40 L33 38 L33 20 Q24 14 15 20 L15 38 L10 40 Z" fill="#2b2118"/>`
+    : `<path d="M13 21 Q24 8 35 21 Z" fill="#2b2118"/><circle cx="24" cy="10" r="4" fill="#2b2118"/>`;
+  const acc = eq.acc === 'acc_cap'
+    ? `<rect x="14" y="8" width="20" height="7" rx="2" fill="#1a1a1a"/><rect x="8" y="13" width="32" height="2.5" fill="#1a1a1a"/>`
+    : (eq.acc === 'acc_jade' ? `<line x1="16" y1="10" x2="32" y2="10" stroke="#7fc8a9" stroke-width="2.5"/>` : '');
+  const tool = eq.tool === 'tool_fan'
+    ? `<path d="M38 42 Q46 32 45 44 Z" fill="#f6efe2" stroke="#8a7456"/>`
+    : (eq.tool === 'tool_brush' ? `<line x1="38" y1="30" x2="41" y2="50" stroke="#5a3820" stroke-width="2.5"/><circle cx="38" cy="29" r="2.2" fill="#111"/>` : '');
+  const ear = eq.ear === 'ear_jade'
+    ? `<circle cx="12" cy="25" r="2.6" fill="#d9f2e6" stroke="${skin}"/><circle cx="36" cy="25" r="2.6" fill="#d9f2e6" stroke="${skin}"/>`
+    : `<circle cx="12.5" cy="25" r="2.3" fill="${skin}"/><circle cx="35.5" cy="25" r="2.3" fill="${skin}"/>`;
+  const shoe = `<rect x="16" y="53" width="7" height="3.5" rx="1.5" fill="${eq.shoe ? '#2c2c2c' : '#8a7456'}"/><rect x="25" y="53" width="7" height="3.5" rx="1.5" fill="${eq.shoe ? '#2c2c2c' : '#8a7456'}"/>`;
+
+  return `<svg viewBox="0 0 48 58" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">
+    <path d="M13 36 Q24 34 35 36 L38 54 L10 54 Z" fill="${outfitColor}"/>
+    ${shoe}${ear}
+    <ellipse cx="24" cy="24" rx="${eq.face==='face_oval'?10.5:11.5}" ry="12" fill="${skin}"/>
+    ${hair}${acc}${eyeShape}
+    <line x1="24" y1="25" x2="24" y2="28.5" stroke="#a67c52" stroke-width="1.2"/>
+    ${mouthShape}${tool}
+  </svg>`;
+}
+
+// 商店單品 SVG 縮圖產生器
+function renderItemIconSVG(it) {
+  const map = {
+    eye_gentle:  `<circle cx="16" cy="24" r="3" fill="#222"/><circle cx="32" cy="24" r="3" fill="#222"/>`,
+    eye_sharp:   `<path d="M11 22 L20 25 M28 25 L37 22" stroke="#222" stroke-width="3" fill="none"/>`,
+    nose_small:  `<path d="M24 14 L24 30 L20 30" stroke="#a67c52" stroke-width="2.5" fill="none"/>`,
+    mouth_smile: `<path d="M14 22 Q24 34 34 22" stroke="#9e2020" stroke-width="2.8" fill="none"/>`,
+    mouth_serene:`<line x1="15" y1="24" x2="33" y2="24" stroke="#6b2e2e" stroke-width="2.8"/>`,
+    hair_bun:    `<path d="M10 28 Q24 8 38 28 Z" fill="#2b2118"/><circle cx="24" cy="11" r="6" fill="#2b2118"/>`,
+    hair_long:   `<path d="M12 22 Q24 6 36 22 L39 42 L32 39 L32 22 Q24 14 16 22 L16 39 L9 42 Z" fill="#2b2118"/>`,
+    face_oval:   `<ellipse cx="24" cy="24" rx="12" ry="15" fill="#f5cfa0" stroke="#c79e70"/>`,
+    ear_jade:    `<circle cx="16" cy="24" r="5" fill="#d9f2e6" stroke="#7fc8a9" stroke-width="2"/><circle cx="32" cy="24" r="5" fill="#d9f2e6" stroke="#7fc8a9" stroke-width="2"/>`,
+    outfit_blue: `<path d="M12 12 L24 18 L36 12 L40 40 L8 40 Z" fill="#2c4f6e"/>`,
+    outfit_red:  `<path d="M12 12 L24 18 L36 12 L40 40 L8 40 Z" fill="#9e2020"/><path d="M20 16 L24 26 L28 16" fill="#f3dfb0"/>`,
+    acc_cap:     `<rect x="12" y="14" width="24" height="12" rx="3" fill="#1a1a1a"/><rect x="4" y="23" width="40" height="4" fill="#1a1a1a"/>`,
+    acc_jade:    `<line x1="8" y1="24" x2="40" y2="24" stroke="#7fc8a9" stroke-width="4"/><circle cx="12" cy="24" r="4" fill="#d9f2e6"/>`,
+    tool_fan:    `<path d="M12 36 Q24 6 38 22 L24 38 Z" fill="#f6efe2" stroke="#8a7456" stroke-width="2"/>`,
+    tool_brush:  `<line x1="16" y1="40" x2="32" y2="10" stroke="#5a3820" stroke-width="4"/><circle cx="33" cy="9" r="4" fill="#111"/>`,
+    shoe_cloth:  `<path d="M8 28 Q16 18 28 24 L40 24 Q42 32 34 32 L8 32 Z" fill="#2c2c2c"/>`
+  };
+  return `<svg viewBox="0 0 48 48" width="46" height="46" style="background:#faf4e8;border-radius:8px;border:1px solid #dfd3c0;">${map[it.id] || ''}</svg>`;
+}
+
+function getMe() {
+  if (!STATE.leaderboard) return null;
+  return STATE.leaderboard.allStats.find(s => s.email === STATE.currentEmail) || STATE.leaderboard.allStats[0];
+}
+
+async function syncData() {
+  el('syncStatus').textContent = '同步中...';
+  try {
+    const res = await fetch(GAS_URL);
+    const json = await res.json();
+    if (json.status !== 'success') throw new Error(json.message);
+    STATE.students = json.students || [];
+    STATE.questions = json.questions || [];
+    STATE.rewards = json.rewards || [];
+    STATE.leaderboard = json.leaderboard;
+
+    const sel = el('studentSelect');
+    if (sel.options.length === 0) {
+      STATE.students.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.email;
+        opt.textContent = `${s.chiName} (${s.className}) - ${s.email.split('@')[0]}`;
+        sel.appendChild(opt);
+      });
+      STATE.currentEmail = STATE.students[0] ? STATE.students[0].email : '';
+      sel.onchange = () => { STATE.currentEmail = sel.value; renderDashboard(); };
     }
-    function shortText(str, maxLen) {
-      var s = String(str || '').trim();
-      return s.length > maxLen ? s.slice(0, maxLen) + '…' : s;
-    }
-    function getAnsText(q) {
-      var idx = ['A', 'B', 'C', 'D'].indexOf(String(q.answer || 'A').toUpperCase());
-      return (q.options && q.options[idx]) ? q.options[idx] : (q.options ? q.options[0] : '');
-    }
-    function getWrongTexts(q) {
-      var ansIdx = ['A', 'B', 'C', 'D'].indexOf(String(q.answer || 'A').toUpperCase());
-      return (q.options || []).filter(function(_, i) { return i !== ansIdx; });
-    }
-    function showView(id) {
-      ['homeView', 'examSetupView', 'gameSetupView', 'quizView',
-       'mgChoiceView', 'mgMatchView', 'mgFlipView', 'mgSpeedView',
-       'mgGridView', 'mgClozeView', 'mgStageView', 'shopView', 'rewardsView'].forEach(function(v) {
-        document.getElementById(v).classList.toggle('hidden', v !== id);
+
+    const pSel = el('passageSelect');
+    if (pSel.options.length === 1) {
+      const passages = [...new Set(STATE.questions.map(q => q.passage))];
+      passages.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p; opt.textContent = p; pSel.appendChild(opt);
       });
     }
-    function stopAllTimers() {
-      clearInterval(appState.quiz.timerId);
-      clearInterval(mg.timer);
-      clearTimeout(mg.flip.mismatchTimer);
-    }
-    function mgQuit() {
-      stopAllTimers();
-      showView('homeView');
-    }
 
-    function bindEvents() {
-      document.getElementById('studentSelect').addEventListener('change', function(e) {
-        appState.currentEmail = e.target.value;
-        try { localStorage.setItem('dse_student_email', appState.currentEmail); } catch (err) {}
-        renderUserStats();
-      });
-      document.getElementById('btnOpenGame').addEventListener('click', function() { showView('gameSetupView'); });
-      document.getElementById('btnOpenShop').addEventListener('click', openShopView);
-      document.getElementById('btnOpenRewards').addEventListener('click', openRewardsView);
-      document.getElementById('btnStartDaily').addEventListener('click', startDailyQuiz);
-      document.getElementById('btnOpenExam').addEventListener('click', openExamSetup);
-      document.getElementById('btnStartExam').addEventListener('click', function() {
-        var passage = document.getElementById('examPassageSelect').value;
-        var avail = getMyExamTotal();
-        var rawBet = Number(document.getElementById('examBetInput').value) || 0;
-        if (rawBet < 0) rawBet = 0;
-        if (rawBet > avail) {
-          alert('押注分數不能超過你目前的可用總分（' + avail + ' 分）！');
+    renderDashboard();
+    el('syncStatus').textContent = '同步完成：' + new Date().toLocaleTimeString('zh-Hant');
+  } catch (e) {
+    el('syncStatus').textContent = '同步失敗：' + e.message;
+  }
+}
+
+function renderDashboard() {
+  const lb = STATE.leaderboard; if (!lb) return;
+  const me = getMe(); if (!me) return;
+  el('monthLabel').textContent = lb.month;
+  el('rankBadge').textContent = me.rankTitle || '童生';
+  el('silverVal').textContent = me.availableSilver;
+  el('streakVal').textContent = `${me.streakDays} 天`;
+  el('myDailyBonus').textContent = me.dailyLoginScore;
+  el('myDailyScore').textContent = me.dailyQuizScore;
+  el('myExamScore').textContent = me.examScore;
+  el('miniAvatar').innerHTML = renderAvatarSVG(me.avatar);
+
+  el('topDaily').innerHTML = lb.dailyTop3.map((s,i)=>`<div class="stat-row"><span>${i+1}. ${s.chiName}</span><strong>${s.dailyTotal}</strong></div>`).join('');
+  el('topExam').innerHTML = lb.examTop3.map((s,i)=>`<div class="stat-row"><span>${i+1}. ${s.chiName}</span><strong>${s.examScore}</strong></div>`).join('');
+  el('marquee').textContent = `每日快測榜首：${lb.dailyTop3[0]?.chiName||'-'} (${lb.dailyTop3[0]?.dailyTotal||0}分) ｜ 計分測驗榜首：${lb.examTop3[0]?.chiName||'-'} (${lb.examTop3[0]?.examScore||0}分)`;
+
+  el('mgBoard').innerHTML = MG_MODES.map(m => {
+    const rec = lb.minigameBest[m.code];
+    return `<div class="mg-item"><strong>${m.title}</strong><span>${rec ? rec.chiName : '從缺'}</span><span class="score">${rec ? rec.score + ' 分' : '-'}</span></div>`;
+  }).join('');
+}
+
+async function postToGAS(payload) {
+  const res = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(payload) });
+  const json = await res.json();
+  if (json.leaderboard) { STATE.leaderboard = json.leaderboard; renderDashboard(); }
+  return json;
+}
+
+function pickQuestions(count, allowComp = false, diffRange = [1,5], passageFilter = null) {
+  let pool = STATE.questions.filter(q => allowComp ? true : !q.isComparison);
+  if (passageFilter && passageFilter !== 'ALL') pool = pool.filter(q => q.passage === passageFilter);
+  if (allowComp === 'ONLY_COMP') pool = STATE.questions.filter(q => q.isComparison);
+  else pool = pool.filter(q => q.difficulty >= diffRange[0] && q.difficulty <= diffRange[1]);
+  if (pool.length === 0) pool = STATE.questions.slice();
+  return pool.sort(() => Math.random() - 0.5).slice(0, count);
+}
+
+// 1. 每日快測（每天 1 次、5 題、連續天數×篇章數加乘）
+function startDailyQuiz() {
+  const me = getMe();
+  if (me && me.dailyDoneToday) {
+    alert('你今天已完成過「每日快測」，請於晚上 12:00 後再來挑戰！');
+    return;
+  }
+  const pVal = el('passageSelect').value;
+  const qs = pickQuestions(5, false, [1,5], pVal);
+  const mult = (pVal === 'ALL') ? 16 : 1;
+  let idx = 0, correct = 0, stats = [];
+
+  function showQ() {
+    if (idx >= qs.length) {
+      openModal(`<h3>每日快測完成！</h3><p>答對：${correct} / 5 題（篇章加乘 ×${mult}，實際得分將乘以連續登入天數）</p><button class="btn primary" onclick="closeModal()">完成</button>`);
+      postToGAS({ mode:'daily', email:me.email, chiName:me.chiName, passage:(pVal==='ALL'?'綜合題目':pVal), baseScore:correct, passageMult:mult, questionStats:stats });
+      return;
+    }
+    const q = qs[idx];
+    openModal(`<h3>每日快測 (${idx+1}/5) - ${q.passage}</h3><p><strong>${q.question}</strong></p>` +
+      q.options.map((o,i)=>`<button class="opt-btn" onclick="window._ans('${'ABCD'[i]}')">${'ABCD'[i]}. ${o}</button>`).join(''));
+    window._ans = (ch) => {
+      const ok = ch === q.answer; if (ok) correct++;
+      stats.push({ sheetName: q.sheetName, rowIndex: q.rowIndex, correct: ok });
+      idx++; showQ();
+    };
+  }
+  showQ();
+}
+
+// 2. 小遊戲（七大模式、4 Level + Level 5 比較題、全對×10）
+function openMinigameMenu() {
+  openModal(`<h3>選擇小遊戲模式</h3><div class="mg-grid">` +
+    MG_MODES.map(m => `<button class="btn" onclick="startMinigame('${m.code}','${m.title}')">${m.title}</button>`).join('') +
+    `</div><div style="margin-top:12px;text-align:right;"><button class="btn" onclick="closeModal()">關閉</button></div>`);
+}
+function startMinigame(code, title) {
+  const me = getMe();
+  const levels = [
+    { name:'Level 1', count:4, pts:1, diff:[1,2], comp:false },
+    { name:'Level 2', count:4, pts:2, diff:[2,3], comp:false },
+    { name:'Level 3', count:4, pts:3, diff:[3,4], comp:false },
+    { name:'Level 4', count:4, pts:4, diff:[4,5], comp:false },
+    { name:'Level 5 (比較題)', count:3, pts:10, diff:[3,4], comp:'ONLY_COMP' }
+  ];
+  let lvIdx = 0, qIdx = 0, qs = [], totalScore = 0, allRight = true, stats = [];
+  function loadLv() {
+    const lv = levels[lvIdx];
+    qs = pickQuestions(lv.count, lv.comp, lv.diff, el('passageSelect').value);
+    qIdx = 0; showQ();
+  }
+  function finish() {
+    if (allRight) totalScore *= 10;
+    openModal(`<h3>${title} 完成！</h3><p>最終得分：<strong>${totalScore} 分</strong>${allRight?'（全部答對 ×10 倍大賞！）':''}</p><button class="btn primary" onclick="closeModal()">返回</button>`);
+    postToGAS({ mode:'minigame', email:me.email, chiName:me.chiName, gameMode:code, gameTitle:title, score:totalScore, questionStats:stats });
+  }
+  function showQ() {
+    if (qIdx >= qs.length) {
+      lvIdx++;
+      if (lvIdx < levels.length) {
+        if (lvIdx === 4) {
+          openModal(`<h3>進入選答：Level 5 比較題？</h3><p>3 題每題 10 分，全對可觸發 ×10 終極大賞！</p><button class="btn primary" onclick="window._goLv5()">挑戰 Level 5</button> <button class="btn" onclick="window._skipLv5()">直接結算 (${totalScore}分)</button>`);
+          window._goLv5 = loadLv; window._skipLv5 = () => { allRight = false; finish(); };
           return;
         }
-        appState.quiz.betAmount = Math.floor(rawBet);
-        appState.quiz.totalExamScore = 0;
-        appState.quiz.highestLevel = '第1關';
-        startExamLevel(1, passage);
-      });
-      document.getElementById('btnExamBack').addEventListener('click', function() { showView('homeView'); });
-      document.getElementById('btnGameBack').addEventListener('click', function() { showView('homeView'); });
-      document.getElementById('btnStartGame').addEventListener('click', startMiniGame);
-      document.getElementById('btnPassageAll').addEventListener('click', function() { toggleAllPills('passagePills', true); });
-      document.getElementById('btnPassageClear').addEventListener('click', function() { toggleAllPills('passagePills', false); });
-      document.getElementById('btnTypeAll').addEventListener('click', function() { toggleAllPills('typePills', true); });
-      document.getElementById('btnTypeClear').addEventListener('click', function() { toggleAllPills('typePills', false); });
-      document.getElementById('nextBtn').addEventListener('click', nextQuestion);
-      document.getElementById('btnQuitQuiz').addEventListener('click', function() { stopAllTimers(); showView('homeView'); });
-
-      document.querySelectorAll('#modeGrid .mode-card').forEach(function(card) {
-        card.addEventListener('click', function() {
-          selectedMgMode = card.getAttribute('data-mode');
-          document.querySelectorAll('#modeGrid .mode-card').forEach(function(c) { c.classList.remove('active'); });
-          card.classList.add('active');
-          document.getElementById('mgRulesBox').innerHTML = MG_RULES_HTML[selectedMgMode] || '';
-        });
-      });
-      document.getElementById('mgRulesBox').innerHTML = MG_RULES_HTML[selectedMgMode];
-      var randBtn = document.getElementById('btnRandomGame');
-      if (randBtn) randBtn.addEventListener('click', randomizeMiniGameSetup);
-    }
-
-    function randomizeMiniGameSetup() {
-      // 隨機選小遊戲
-      var cards = Array.prototype.slice.call(document.querySelectorAll('#modeGrid .mode-card'));
-      if (cards.length) {
-        var chosenCard = cards[Math.floor(Math.random() * cards.length)];
-        chosenCard.click();
+        loadLv(); return;
       }
-      // 隨機選 1–3 個篇章
-      var pPills = Array.prototype.slice.call(document.querySelectorAll('#passagePills .pill'));
-      if (pPills.length) {
-        pPills.forEach(function(p) { p.classList.remove('active'); });
-        var pCount = Math.min(pPills.length, 1 + Math.floor(Math.random() * 3));
-        shuffle(pPills).slice(0, pCount).forEach(function(p) { p.classList.add('active'); });
-      }
-      // 隨機選題型（如抽中詩句填空則自動選「原文背誦」相關題型）
-      var tPills = Array.prototype.slice.call(document.querySelectorAll('#typePills .pill'));
-      if (tPills.length) {
-        tPills.forEach(function(t) { t.classList.remove('active'); });
-        if (selectedMgMode === 'mg_cloze') {
-          var recitePills = tPills.filter(function(t) { return /原文|背誦|默寫/.test(t.textContent); });
-          if (recitePills.length) recitePills.forEach(function(t) { t.classList.add('active'); });
-          else tPills[0].classList.add('active');
-        } else {
-          var tCount = Math.min(tPills.length, 1 + Math.floor(Math.random() * 3));
-          shuffle(tPills).slice(0, tCount).forEach(function(t) { t.classList.add('active'); });
-        }
-      }
+      finish(); return;
     }
+    const q = qs[qIdx], lv = levels[lvIdx];
+    openModal(`<h3>${title} - ${lv.name} (${qIdx+1}/${qs.length})</h3><p><strong>${q.question}</strong></p>` +
+      q.options.map((o,i)=>`<button class="opt-btn" onclick="window._mgAns('${'ABCD'[i]}')">${'ABCD'[i]}. ${o}</button>`).join(''));
+    window._mgAns = (ch) => {
+      const ok = ch === q.answer;
+      if (ok) totalScore += lv.pts; else allRight = false;
+      stats.push({ sheetName:q.sheetName, rowIndex:q.rowIndex, correct:ok });
+      qIdx++; showQ();
+    };
+  }
+  loadLv();
+}
 
-    function populateStandardPassages() {
-      var dailySel = document.getElementById('dailyPassageSelect');
-      var examSel = document.getElementById('examPassageSelect');
-      dailySel.innerHTML = '<option value="綜合題目">綜合題目 (Default)</option>';
-      examSel.innerHTML = '<option value="綜合題目">綜合題目</option>';
-      var pWrap = document.getElementById('passagePills');
-      pWrap.innerHTML = '';
-
-      STANDARD_PASSAGES.forEach(function(p) {
-        var o1 = document.createElement('option'); o1.value = p; o1.textContent = p; dailySel.appendChild(o1);
-        var o2 = document.createElement('option'); o2.value = p; o2.textContent = p; examSel.appendChild(o2);
-        var btn = document.createElement('button');
-        btn.className = 'pill active'; btn.textContent = p;
-        btn.addEventListener('click', function() { btn.classList.toggle('active'); });
-        pWrap.appendChild(btn);
-      });
+// 3. 計分測驗（限時疾答進級制 + 押注玩法）
+function openExamSetup() {
+  const me = getMe();
+  openModal(`<h3>計分測驗・限時疾答</h3>
+    <p>可選擇是否進行分數押注（目前可用文銀：<strong>${me.availableSilver}</strong>）：</p>
+    <label>押注分數（0 為不押注）：<input type="number" id="betInput" min="0" max="${me.availableSilver}" value="0"></label>
+    <div style="margin-top:14px;">
+      <button class="btn primary" onclick="startExam(Number(el('betInput').value)||0)">開始第 1 關</button>
+      <button class="btn" onclick="closeModal()">取消</button>
+    </div>`);
+}
+function startExam(bet) {
+  const me = getMe();
+  const stages = [
+    { name:'第1關', count:5, sec:25, pts:2, pass:6, comp:false },
+    { name:'第2關', count:5, sec:20, pts:4, pass:12, comp:false },
+    { name:'第3關', count:5, sec:18, pts:8, pass:24, comp:false },
+    { name:'第4關', count:3, sec:15, pts:10, pass:0, comp:false },
+    { name:'終極比較題', count:1, sec:15, pts:100, pass:0, comp:'ONLY_COMP' }
+  ];
+  let sIdx = 0, qIdx = 0, qs = [], stageScore = 0, totalScore = 0, allRight = true, timer = null, stats = [];
+  function loadStage() {
+    qs = pickQuestions(stages[sIdx].count, stages[sIdx].comp, [1,5], el('passageSelect').value);
+    qIdx = 0; stageScore = 0; showQ();
+  }
+  function endExam(reachedIdx) {
+    clearInterval(timer);
+    let betDelta = 0;
+    if (bet > 0) {
+      if (allRight) betDelta = bet * 10;
+      else if (reachedIdx >= 4) betDelta = bet * 2;
+      else if (reachedIdx === 3) betDelta = Math.round(bet * 1.5);
+      else if (reachedIdx === 2) betDelta = bet;
+      else if (reachedIdx === 1) betDelta = -Math.round(bet * 0.5);
+      else betDelta = -bet;
     }
-
-    function toggleAllPills(containerId, active) {
-      document.querySelectorAll('#' + containerId + ' .pill').forEach(function(p) { p.classList.toggle('active', active); });
+    const finalScore = totalScore + betDelta;
+    openModal(`<h3>計分測驗結束</h3><p>關卡：${stages[Math.min(reachedIdx,4)].name}<br>作答得分：${totalScore}｜押注結算：${betDelta}<br><strong>總計：${finalScore} 分</strong></p><button class="btn primary" onclick="closeModal()">完成</button>`);
+    postToGAS({ mode:'exam', email:me.email, chiName:me.chiName, passage:el('passageSelect').value==='ALL'?'綜合題目':el('passageSelect').value, level:stages[Math.min(reachedIdx,4)].name, score:finalScore, questionStats:stats });
+  }
+  function showQ() {
+    clearInterval(timer);
+    if (qIdx >= qs.length) {
+      if (sIdx < 3 && stageScore < stages[sIdx].pass) { endExam(sIdx); return; }
+      if (sIdx === 3 && totalScore < 80) { endExam(3); return; }
+      if (sIdx === 4) { endExam(4); return; }
+      sIdx++; loadStage(); return;
     }
+    const q = qs[qIdx], st = stages[sIdx];
+    let left = st.sec;
+    openModal(`<h3>${st.name} (${qIdx+1}/${qs.length})｜剩餘 <span id="tLeft">${left}</span> 秒</h3><p><strong>${q.question}</strong></p>` +
+      q.options.map((o,i)=>`<button class="opt-btn" onclick="window._exAns('${'ABCD'[i]}')">${'ABCD'[i]}. ${o}</button>`).join(''));
+    timer = setInterval(() => {
+      left--; const tEl = el('tLeft'); if (tEl) tEl.textContent = left;
+      if (left <= 0) window._exAns('');
+    }, 1000);
+    window._exAns = (ch) => {
+      clearInterval(timer);
+      const ok = ch === q.answer;
+      if (ok) { stageScore += st.pts; totalScore += st.pts; } else allRight = false;
+      stats.push({ sheetName:q.sheetName, rowIndex:q.rowIndex, correct:ok });
+      qIdx++; showQ();
+    };
+  }
+  loadStage();
+}
 
-    function syncWithGoogleSheet() {
-      var statusEl = document.getElementById('syncStatus');
-      statusEl.textContent = '正在從 Google Sheet 同步最新資料...';
-      fetch(GAS_API_URL, { method: 'GET', cache: 'no-store' })
-        .then(function(res) { return res.json(); })
-        .then(function(data) {
-          if (data.status === 'success') {
-            appState.students = data.students || [];
-            appState.questions = data.questions || [];
-            appState.leaderboard = data.leaderboard || { allStats: [], dailyTop3: [], examTop3: [] };
-            populateStudentsAndTypes();
-            renderLeaderboardAndMarquee();
-            renderUserStats();
-            statusEl.textContent = '同步完成：' + new Date().toLocaleTimeString('zh-HK');
-          } else {
-            statusEl.textContent = '同步失敗：' + (data.message || '未知錯誤');
-          }
-        })
-        .catch(function(err) { statusEl.textContent = '無法連線至 Google Sheet API（' + err.message + '）'; });
+// 4. 墨林衣冠鋪（含 SVG 商品圖示與 10 種造型部位）
+function openShop() {
+  const me = getMe(); if (!me) return;
+  const av = me.avatar || { owned:[], equipped:{} };
+  const owned = av.owned || [], equipped = av.equipped || {};
+  openModal(`<h3>墨林衣冠鋪（可用文銀：${me.availableSilver}）</h3>
+    <div class="shop-grid">
+      <div style="text-align:center;background:#faf4e8;border:1px solid var(--border);border-radius:12px;padding:14px;">
+        <div id="shopPreview">${renderAvatarSVG(av, 140, 170)}</div>
+        <div style="margin-top:8px;">功名：<strong>${me.rankTitle}</strong><br><small>總積分：${me.totalEarnedAllTime}｜已擁有：${owned.length} 件</small></div>
+      </div>
+      <div class="shop-items-wrap">${SHOP_ITEMS.map(it => {
+        const isOwned = owned.includes(it.id);
+        const isEq = equipped[it.cat] === it.id;
+        return `<div class="item-chip ${isOwned?'owned':''} ${isEq?'active':''}" onclick="window._buyOrWear('${it.id}',${it.price},'${it.cat}')">
+          ${renderItemIconSVG(it)}
+          <strong>${it.name}</strong>
+          <small style="color:var(--muted);">${CAT_LABEL[it.cat]}</small>
+          <small style="color:var(--primary);font-weight:bold;">${isOwned ? (isEq?'穿戴中':'點擊穿戴') : it.price+' 文銀'}</small>
+        </div>`;
+      }).join('')}</div>
+    </div>
+    <div style="margin-top:14px;text-align:right;"><button class="btn" onclick="closeModal()">關閉</button></div>`);
+
+  window._buyOrWear = async (id, price, cat) => {
+    let costAdd = 0;
+    if (!owned.includes(id)) {
+      if (me.availableSilver < price) { alert('文銀不足！'); return; }
+      owned.push(id); costAdd = price;
     }
+    equipped[cat] = (equipped[cat] === id) ? '' : id;
+    await postToGAS({ mode:'save_avatar', email:me.email, chiName:me.chiName, owned, equipped, costAdd });
+    openShop();
+  };
+}
 
-    function populateStudentsAndTypes() {
-      var stuSel = document.getElementById('studentSelect');
-      stuSel.innerHTML = '<option value="">-- 請選取你的學校電郵 --</option>';
-      appState.students.forEach(function(s) {
-        var opt = document.createElement('option');
-        opt.value = s.email; opt.textContent = s.chiName + ' (' + s.className + ') - ' + s.email;
-        if (s.email === appState.currentEmail) opt.selected = true;
-        stuSel.appendChild(opt);
-      });
+// 5. 功名與御賜賞格
+function openRewards() {
+  const me = getMe(); if (!me) return;
+  openModal(`<h3>功名與御賜賞格（目前功名：${me.rankTitle}｜可用文銀：${me.availableSilver}）</h3>` +
+    STATE.rewards.map(r => `<div class="stat-row" style="align-items:center;">
+      <div><strong>${r.name}</strong><br><small style="color:var(--muted);">${r.desc}｜要求：${r.minRank}・${r.cost} 文銀</small></div>
+      <button class="btn gold" onclick="window._redeem('${r.name}',${r.cost})">兌換</button>
+    </div>`).join('') +
+    `<div style="margin-top:12px;text-align:right;"><button class="btn" onclick="closeModal()">關閉</button></div>`);
 
-      var typeList = [];
-      appState.questions.forEach(function(q) {
-        if (q.type && !/raw[_\s]*data/i.test(q.type) && typeList.indexOf(q.type) === -1) typeList.push(q.type);
-      });
-      var tWrap = document.getElementById('typePills');
-      tWrap.innerHTML = '';
-      typeList.forEach(function(t) {
-        var btn = document.createElement('button');
-        btn.className = 'pill active'; btn.textContent = t;
-        btn.addEventListener('click', function() { btn.classList.toggle('active'); });
-        tWrap.appendChild(btn);
-      });
-    }
+  window._redeem = async (name, cost) => {
+    if (me.availableSilver < cost) { alert('文銀不足！'); return; }
+    const res = await postToGAS({ mode:'redeem_reward', email:me.email, chiName:me.chiName, rankTitle:me.rankTitle, rewardName:name, cost });
+    if (res.redeemCode) alert(`兌換成功！核銷碼：${res.redeemCode}`);
+    openRewards();
+  };
+}
 
-    function renderUserStats() {
-      var stat = getMyStat();
-      document.getElementById('streakDays').textContent = stat ? stat.streakDays : 0;
-      document.getElementById('myLoginScore').textContent = stat ? stat.dailyLoginScore : 0;
-      document.getElementById('myDailyScore').textContent = stat ? stat.dailyQuizScore : 0;
-      document.getElementById('myExamScore').textContent = stat ? stat.examScore : 0;
-      var avEl = document.getElementById('homeAvatarMini');
-      var rbEl = document.getElementById('homeRankBadge');
-      var silEl = document.getElementById('homeAvailSilver');
-      var lmEl = document.getElementById('lbMonthTag');
-      if (lmEl && appState.leaderboard.month) lmEl.textContent = '（' + appState.leaderboard.month + '・每月 1 日重置）';
-      if (stat && stat.avatar) curAvatar = stat.avatar;
-      var tier = getMyRankTier(stat);
-      if (avEl) avEl.innerHTML = buildAvatarSvg(curAvatar);
-      if (rbEl) rbEl.textContent = 'Lv.' + tier.level + ' ' + tier.title;
-      if (silEl) silEl.textContent = stat ? (stat.availableSilver || 0) : 0;
-    }
-
-    function renderLeaderboardAndMarquee() {
-      var dTop3 = appState.leaderboard.dailyTop3 || [];
-      var eTop3 = appState.leaderboard.examTop3 || [];
-      document.getElementById('dailyLbList').innerHTML = [0,1,2].map(function(i) {
-        var it = dTop3[i]; return '<li><span>' + (i+1) + '. ' + (it ? it.chiName : '—') + '</span><strong>' + (it ? it.dailyTotal : '') + '</strong></li>';
-      }).join('');
-      document.getElementById('examLbList').innerHTML = [0,1,2].map(function(i) {
-        var it = eTop3[i]; return '<li><span>' + (i+1) + '. ' + (it ? it.chiName : '—') + '</span><strong>' + (it ? it.examScore : '') + '</strong></li>';
-      }).join('');
-      var dT = dTop3[0] ? (dTop3[0].chiName + ' (' + dTop3[0].dailyTotal + '分)') : '從缺';
-      var eT = eTop3[0] ? (eTop3[0].chiName + ' (' + eTop3[0].examScore + '分)') : '從缺';
-      document.getElementById('marqueeText').textContent = '🏆 每日快測榜首 Top 1：' + dT + '　｜　👑 計分測驗榜首 Top 1：' + eT + '　｜　每月連續登入分數階梯遞增！';
-
-      var mgBest = appState.leaderboard.minigameBest || {};
-      var mgGrid = document.getElementById('mgLbGrid');
-      if (mgGrid) {
-        mgGrid.innerHTML = Object.keys(MG_GAME_TITLES).map(function(code) {
-          var item = mgBest[code];
-          var nameStr = item ? item.chiName : '從缺';
-          var scoreStr = item ? (item.score + ' 分') : '—';
-          return '<div style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:4px;">'
-            + '<div style="font-size:0.9rem; font-weight:bold;">' + MG_GAME_TITLES[code] + '</div>'
-            + '<div style="display:flex; justify-content:space-between; font-size:0.85rem; color:var(--muted);">'
-            + '<span>' + nameStr + '</span><strong style="color:var(--accent);">' + scoreStr + '</strong>'
-            + '</div></div>';
-        }).join('');
-      }
-    }
-
-    function matchPassage(qPassage, target) {
-      if (target === '綜合題目') return true;
-      var safeP = String(qPassage || '');
-      var clean = target.replace(/[《》·]/g, '').replace(/詩三首|詞三首/g, '');
-      return safeP.indexOf(target) !== -1 || (clean.length >= 2 && safeP.indexOf(clean) !== -1);
-    }
-
-    // ========== 每日快測 & 計分測驗（維持不變） ==========
-    function getMyExamTotal() {
-      var stat = (appState.leaderboard.allStats || []).find(function(s) { return s.email === appState.currentEmail; });
-      return stat ? Math.max(0, Number(stat.examScore) || 0) : 0;
-    }
-
-    function openExamSetup() {
-      if (!appState.currentEmail) { alert('請先在首頁左上角選取你的學校電郵！'); return; }
-      var avail = getMyExamTotal();
-      var availEl = document.getElementById('examAvailScore');
-      var betEl = document.getElementById('examBetInput');
-      if (availEl) availEl.textContent = avail;
-      if (betEl) { betEl.max = avail; betEl.value = 0; }
-      showView('examSetupView');
-    }
-    function startDailyQuiz() {
-      if (!appState.currentEmail) { alert('請先在首頁左上角選取你的學校電郵！'); return; }
-      var passage = document.getElementById('dailyPassageSelect').value;
-      var pool = appState.questions.filter(function(q) { return matchPassage(q.passage, passage); });
-      if (!pool.length) pool = appState.questions.slice();
-      if (!pool.length) { alert('題目庫暫時沒有題目。'); return; }
-      pool = shuffle(pool);
-      appState.quiz = { mode: 'daily', level: 0, levelLabel: '', passage: passage, list: pool.slice(0, Math.min(5, pool.length)), index: 0, score: 0, totalExamScore: 0, highestLevel: '', timerId: null, timeLeft: 0, answered: false };
-      document.getElementById('quizModeTitle').textContent = '每日快測（每題 20 分，滿分 100 分）';
-      document.getElementById('quizScoreTag').textContent = '得分：0';
-      document.getElementById('quizTimer').classList.add('hidden');
-      showView('quizView'); renderQuestion();
-    }
-    function isComparisonQuestion(q) {
-      if (q.isComparison === true || String(q.isComparison).toLowerCase() === 'true') return true;
-      var p = String(q.passage || '');
-      var text = String(q.question || '');
-      var type = String(q.type || '');
-      // 跨篇標記（例如包含兩個篇章書名號、頓號或「及」、「與」）或題目/題型明確含比較字眼
-      if (/比較|異同/.test(type)) return true;
-      if (/、/.test(p) || (p.match(/《/g) || []).length >= 2) return true;
-      if (/兩文|兩篇|比較.*異同|綜合兩/.test(text)) return true;
-      return false;
-    }
-
-    function startExamLevel(level, passage) {
-      var cfg = EXAM_LEVEL_CONFIG[level];
-      var pool = appState.questions.filter(function(q) { return matchPassage(q.passage, passage); });
-      if (level === 5) {
-        var cPool = pool.filter(isComparisonQuestion);
-        pool = cPool.length ? cPool : pool;
-      } else {
-        var nonCompPool = pool.filter(function(q) { return !isComparisonQuestion(q); });
-        if (nonCompPool.length) pool = nonCompPool;
-        var lPool = pool.filter(function(q) { return Number(q.difficulty) === level; });
-        if (lPool.length) pool = lPool;
-      }
-      if (!pool.length) pool = appState.questions.slice();
-      if (!pool.length) { alert('找不到符合條件的題目。'); return; }
-      pool = shuffle(pool);
-      appState.quiz.mode = 'exam'; appState.quiz.level = level; appState.quiz.levelLabel = cfg.label; appState.quiz.highestLevel = cfg.label;
-      appState.quiz.passage = passage; appState.quiz.list = pool.slice(0, Math.min(cfg.count, pool.length)); appState.quiz.index = 0; appState.quiz.score = 0;
-      document.getElementById('quizModeTitle').textContent = '計分測驗 - ' + cfg.label + (level <= 4 ? ('（每題 ' + cfg.pointsPerQ + ' 分）') : '（比較題）');
-      document.getElementById('quizScoreTag').textContent = '累積總分：' + appState.quiz.totalExamScore;
-      document.getElementById('quizTimer').classList.remove('hidden');
-      showView('quizView'); renderQuestion();
-    }
-    function renderQuestion() {
-      clearInterval(appState.quiz.timerId);
-      appState.quiz.answered = false;
-      var q = appState.quiz.list[appState.quiz.index];
-      document.getElementById('quizProgress').textContent = (appState.quiz.index + 1) + ' / ' + appState.quiz.list.length;
-      document.getElementById('quizPassageTag').textContent = '【' + q.passage + '】' + q.type + ' (Lv.' + q.difficulty + ')';
-      document.getElementById('quizQuestionText').textContent = q.question;
-      document.getElementById('quizFeedback').textContent = '';
-      document.getElementById('nextBtn').classList.add('hidden');
-      var optsDiv = document.getElementById('quizOptions'); optsDiv.innerHTML = '';
-      var letters = ['A', 'B', 'C', 'D'];
-      (q.options || []).forEach(function(optText, i) {
-        var btn = document.createElement('button'); btn.className = 'opt-btn'; btn.textContent = letters[i] + '. ' + optText;
-        btn.addEventListener('click', function() { selectAnswer(letters[i], btn, q); });
-        optsDiv.appendChild(btn);
-      });
-      if (appState.quiz.mode === 'exam') {
-        var cfg = EXAM_LEVEL_CONFIG[appState.quiz.level];
-        appState.quiz.timeLeft = cfg.timePerQ;
-        var tEl = document.getElementById('quizTimer'); tEl.classList.remove('hidden', 'urgent'); tEl.textContent = '剩餘：' + appState.quiz.timeLeft + ' 秒';
-        appState.quiz.timerId = setInterval(function() {
-          appState.quiz.timeLeft--; tEl.textContent = '剩餘：' + appState.quiz.timeLeft + ' 秒';
-          if (appState.quiz.timeLeft <= 5) tEl.classList.add('urgent');
-          if (appState.quiz.timeLeft <= 0) {
-            clearInterval(appState.quiz.timerId);
-            if (!appState.quiz.answered) {
-              appState.quiz.answered = true;
-              document.querySelectorAll('#quizOptions .opt-btn').forEach(function(b) { b.disabled = true; });
-              document.getElementById('quizFeedback').textContent = '⏰ 時間到！正確答案是 ' + q.answer + '。' + (q.explanation || '');
-              document.getElementById('nextBtn').classList.remove('hidden');
-            }
-          }
-        }, 1000);
-      }
-    }
-    function selectAnswer(choice, btn, q) {
-      if (appState.quiz.answered) return;
-      appState.quiz.answered = true; clearInterval(appState.quiz.timerId);
-      document.querySelectorAll('#quizOptions .opt-btn').forEach(function(b) { b.disabled = true; });
-      sessionQStats.push({ id: q.id || '', correct: choice === q.answer });
-      if (choice === q.answer) {
-        btn.classList.add('correct');
-        var perQ = appState.quiz.mode === 'daily' ? 20 : EXAM_LEVEL_CONFIG[appState.quiz.level].pointsPerQ;
-        if (appState.quiz.mode === 'exam') appState.quiz.totalExamScore += perQ;
-        appState.quiz.score += perQ;
-        document.getElementById('quizScoreTag').textContent = appState.quiz.mode === 'exam' ? ('累積總分：' + appState.quiz.totalExamScore) : ('得分：' + appState.quiz.score);
-        document.getElementById('quizFeedback').textContent = '✅ 答對了！' + (perQ > 0 ? ('+' + perQ + ' 分 ') : '') + (q.explanation || '');
-      } else {
-        btn.classList.add('wrong');
-        document.getElementById('quizFeedback').textContent = '❌ 正確答案是 ' + q.answer + '。' + (q.explanation || '');
-      }
-      document.getElementById('nextBtn').classList.remove('hidden');
-    }
-    function nextQuestion() {
-      appState.quiz.index++;
-      if (appState.quiz.index >= appState.quiz.list.length) {
-        clearInterval(appState.quiz.timerId);
-        if (appState.quiz.mode === 'daily') {
-          submitScoreToSheet('daily', Math.min(100, appState.quiz.score), appState.quiz.passage, '');
-        } else {
-          var lv = appState.quiz.level, cfg = EXAM_LEVEL_CONFIG[lv];
-          var bet = Number(appState.quiz.betAmount) || 0;
-          function calcBetDelta(reachedLevel, finishedChallenge) {
-            if (bet <= 0) return 0;
-            if (finishedChallenge) return Math.round(bet * 2);
-            if (reachedLevel === 4) return Math.round(bet * 1.5);
-            if (reachedLevel === 3) return Math.round(bet * 1);
-            if (reachedLevel === 2) return -Math.round(bet * 0.5);
-            return -bet;
-          }
-          function betSummaryText(delta) {
-            if (bet <= 0) return '';
-            if (delta >= 0) return '\n🎲 押注結算（押 ' + bet + ' 分）：+' + delta + ' 分';
-            return '\n🎲 押注結算（押 ' + bet + ' 分）：' + delta + ' 分';
-          }
-
-          if (lv <= 3) {
-            if (appState.quiz.score >= cfg.passScore) {
-              alert('🎉 恭喜通過' + cfg.label + '！\n本關得分：' + appState.quiz.score + '\n累積總分：' + appState.quiz.totalExamScore + '\n即將進入第 ' + (lv + 1) + ' 關！');
-              startExamLevel(lv + 1, appState.quiz.passage);
-            } else {
-              var bDelta = calcBetDelta(lv, false);
-              var finalScore = appState.quiz.totalExamScore + bDelta;
-              alert('挑戰止步於' + cfg.label + '（未達晉級門檻 ' + cfg.passScore + ' 分）。\n答題得分：' + appState.quiz.totalExamScore + ' 分' + betSummaryText(bDelta) + '\n最終結算：' + finalScore + ' 分');
-              submitScoreToSheet('exam', finalScore, appState.quiz.passage, appState.quiz.highestLevel);
-            }
-          } else if (lv === 4) {
-            var ft = Math.min(100, appState.quiz.totalExamScore);
-            if (ft >= 80 && confirm('🏆 恭喜完成第 4 關！總分達到 ' + ft + ' / 100 分！\n是否立即進入「終極挑戰（比較題）」？')) {
-              startExamLevel(5, appState.quiz.passage);
-            } else {
-              var bDelta4 = calcBetDelta(4, false);
-              var finalScore4 = ft + bDelta4;
-              alert('已完成全部 4 關！\n答題得分：' + ft + ' / 100 分' + betSummaryText(bDelta4) + '\n最終結算：' + finalScore4 + ' 分');
-              submitScoreToSheet('exam', finalScore4, appState.quiz.passage, '第4關');
-            }
-          } else {
-            var ft5 = Math.min(100, appState.quiz.totalExamScore);
-            var bDelta5 = calcBetDelta(5, true);
-            var finalScore5 = ft5 + bDelta5;
-            alert('🎉 終極挑戰完成！\n答題得分：' + ft5 + ' / 100 分' + betSummaryText(bDelta5) + '\n最終結算：' + finalScore5 + ' 分');
-            submitScoreToSheet('exam', finalScore5, appState.quiz.passage, '終極挑戰');
-          }
-        }
-      } else {
-        renderQuestion();
-      }
-    }
-    function submitScoreToSheet(mode, score, passage, levelLabel) {
-      var stu = appState.students.find(function(s) { return s.email === appState.currentEmail; });
-      var chiName = stu ? stu.chiName : appState.currentEmail;
-      document.getElementById('quizFeedback').textContent = '正在將成績同步至 Google Sheet...';
-      fetch(GAS_API_URL, {
-        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ email: appState.currentEmail, chiName: chiName, mode: mode, score: score, passage: passage, level: levelLabel, questionStats: sessionQStats })
-      })
-      .then(function(r) { return r.json(); })
-      .then(function(res) {
-        if (res.status === 'success') {
-          sessionQStats = [];
-          appState.leaderboard = res.leaderboard;
-          renderLeaderboardAndMarquee(); renderUserStats();
-          if (mode === 'daily') alert('每日快測完成！\n快測得分：+' + score + ' / 100\n本月連續登入：' + res.streakDays + ' 天（登入加分：+' + res.loginBonus + '）');
-        } else { alert('寫入成績失敗：' + res.message); }
-        showView('homeView');
-      }).catch(function() { alert('無法連線至 Google Sheet 寫入成績。'); showView('homeView'); });
-    }
-
-    // ========== 墨林科舉七大真正小遊戲引擎 ==========
-    function startMiniGame() {
-      var activePassages = Array.prototype.map.call(document.querySelectorAll('#passagePills .pill.active'), function(p) { return p.textContent; });
-      var activeTypes = Array.prototype.map.call(document.querySelectorAll('#typePills .pill.active'), function(p) { return p.textContent; });
-      var pool;
-      if (selectedMgMode === 'mg_cloze') {
-        pool = appState.questions.filter(function(q) {
-          var isRecite = /原文|背誦|默寫/.test(String(q.type || ''));
-          return !isComparisonQuestion(q) && isRecite && activePassages.some(function(p) { return matchPassage(q.passage, p); });
-        });
-        if (!pool.length) {
-          alert('「詩句填空」僅供原文背誦題型使用！\n在所選篇章中找不到「原文背誦」相關題目，請勾選更多篇章或先在題庫新增該題型。');
-          return;
-        }
-      } else {
-        pool = appState.questions.filter(function(q) {
-          return !isComparisonQuestion(q) && activePassages.some(function(p) { return matchPassage(q.passage, p); }) && activeTypes.indexOf(q.type) !== -1;
-        });
-        if (!pool.length) { alert('找不到符合條件的題目（小遊戲已自動排除比較題），請調整篇章或題型。'); return; }
-      }
-
-      stopAllTimers();
-      mg.mode = selectedMgMode;
-      mg.pool = shuffle(pool);
-      mg.cursor = 0;
-      mg.levelIdx = 0;
-      mg.totalScore = 0;
-      mg.streak = 0;
-      mg.maxStreak = 0;
-
-      if (mg.mode === 'mg_exam' || mg.mode === 'mg_streak') mgStartChoiceLevel(0);
-      else if (mg.mode === 'mg_match') mgStartMatchLevel(0);
-      else if (mg.mode === 'mg_flip') mgStartFlipLevel(0);
-      else if (mg.mode === 'mg_speed') mgStartSpeedLevel(0);
-      else if (mg.mode === 'mg_grid') mgStartGridLevel(0);
-      else if (mg.mode === 'mg_cloze') mgStartClozeLevel(0);
-    }
-
-    function mgDrawPool(count) {
-      var out = [];
-      for (var i = 0; i < count; i++) {
-        if (mg.cursor >= mg.pool.length) { mg.pool = shuffle(mg.pool); mg.cursor = 0; }
-        out.push(mg.pool[mg.cursor++]);
-      }
-      return out;
-    }
-
-    function mgStartCountdown(barId, textId, seconds, onTimeout) {
-      clearInterval(mg.timer);
-      var bar = document.getElementById(barId);
-      var txt = document.getElementById(textId);
-      bar.style.width = '100%'; bar.style.backgroundColor = 'var(--jade)';
-      var start = Date.now(), limit = seconds * 1000;
-      mg.timer = setInterval(function() {
-        var rem = Math.max(0, limit - (Date.now() - start));
-        var pct = (rem / limit) * 100;
-        bar.style.width = pct + '%';
-        txt.textContent = '剩餘 ' + (rem / 1000).toFixed(1) + ' 秒';
-        if (pct < 30) bar.style.backgroundColor = 'var(--accent)';
-        else if (pct < 60) bar.style.backgroundColor = 'var(--gold)';
-        if (rem <= 0) { clearInterval(mg.timer); onTimeout(); }
-      }, 100);
-    }
-
-    function submitMiniGameScore(gameMode, score) {
-      if (!appState.currentEmail || score <= 0) return;
-      var stu = appState.students.find(function(s) { return s.email === appState.currentEmail; });
-      var chiName = stu ? stu.chiName : appState.currentEmail;
-      fetch(GAS_API_URL, {
-        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          email: appState.currentEmail,
-          chiName: chiName,
-          mode: 'minigame',
-          gameMode: gameMode,
-          gameTitle: MG_GAME_TITLES[gameMode] || gameMode,
-          score: score
-        })
-      })
-      .then(function(r) { return r.json(); })
-      .then(function(res) {
-        if (res.status === 'success' && res.leaderboard) {
-          appState.leaderboard = res.leaderboard;
-          renderLeaderboardAndMarquee();
-        }
-      }).catch(function() {});
-    }
-
-    function mgShowStage(badge, title, desc, btnText, nextFn) {
-      stopAllTimers();
-      document.getElementById('mgStageBadge').textContent = badge;
-      document.getElementById('mgStageTitle').textContent = title;
-      document.getElementById('mgStageDesc').innerHTML = desc;
-      var btn = document.getElementById('mgStageNextBtn');
-      if (nextFn === mgQuit) {
-        btn.textContent = '🏆 龍虎榜';
-        btn.onclick = function() {
-          stopAllTimers();
-          showView('homeView');
-          setTimeout(function() {
-            var lb = document.getElementById('mgLbGrid');
-            if (lb) lb.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }, 120);
-        };
-      } else {
-        btn.textContent = btnText;
-        btn.onclick = nextFn;
-      }
-      showView('mgStageView');
-      if (nextFn === mgQuit && mg.totalScore > 0) {
-        submitMiniGameScore(mg.mode, mg.totalScore);
-      }
-    }
-
-    // 1. 科舉闖關 & 6. 連擊擂台
-    function mgStartChoiceLevel(idx) {
-      mg.levelIdx = idx; mg.qIdx = 0; mg.levelCorrect = 0;
-      var isStreak = mg.mode === 'mg_streak';
-      var lv = isStreak ? MG_NEW_LEVELS[idx] : MG_EXAM_LEVELS[idx];
-      mg.currentQs = mgDrawPool(lv.count);
-      showView('mgChoiceView');
-      mgRenderChoice();
-    }
-    function mgRenderChoice() {
-      clearInterval(mg.timer); mg.answered = false;
-      var isStreak = mg.mode === 'mg_streak';
-      var lv = isStreak ? MG_NEW_LEVELS[mg.levelIdx] : MG_EXAM_LEVELS[mg.levelIdx];
-      var q = mg.currentQs[mg.qIdx];
-      document.getElementById('mgHudLevel').textContent = isStreak ? lv.name : (lv.name + '・' + lv.rank);
-      document.getElementById('mgHudProgress').textContent = isStreak ? ((mg.qIdx + 1) + '/' + lv.count + ' (達標:' + lv.pass + '｜連勝:' + mg.streak + ')') : ((mg.qIdx + 1) + '/' + lv.count + ' (達標:' + lv.pass + ')');
-      document.getElementById('mgHudScore').textContent = mg.totalScore + ' 分';
-      document.getElementById('mgQuestionCard').innerHTML = '<span class="topic-tag">' + q.passage + '｜' + q.type + '</span><div>' + q.question + '</div>';
-      var fb = document.getElementById('mgFeedbackBar'); fb.classList.add('hidden');
-      var grid = document.getElementById('mgOptionsGrid'); grid.innerHTML = '';
-      var correctText = getAnsText(q);
-      shuffle((q.options || []).map(function(t, i) { return { text: t, ok: t === correctText }; })).forEach(function(opt, i) {
-        var btn = document.createElement('button'); btn.className = 'opt-btn';
-        btn.textContent = ['A', 'B', 'C', 'D'][i] + '. ' + opt.text;
-        btn.onclick = function() {
-          if (mg.answered) return; mg.answered = true; clearInterval(mg.timer);
-          document.querySelectorAll('#mgOptionsGrid .opt-btn').forEach(function(b) { b.disabled = true; if (b.textContent.indexOf(correctText) !== -1) b.classList.add('correct'); });
-          fb.classList.remove('hidden');
-          if (opt.ok) {
-            btn.classList.add('correct'); mg.levelCorrect++; mg.streak++; if (mg.streak > mg.maxStreak) mg.maxStreak = mg.streak;
-            mg.totalScore += lv.points;
-            fb.style.background = '#e3f3ec'; fb.style.color = '#1a543b';
-            fb.textContent = isStreak ? ('✅ 答對！+' + lv.points + ' 分（連勝 ' + mg.streak + ' 題）') : ('✅ 答對！+' + lv.points + ' 分');
-          } else {
-            btn.classList.add('wrong'); mg.streak = 0;
-            fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)';
-            fb.textContent = '❌ 答錯，正解：' + correctText;
-          }
-          document.getElementById('mgHudScore').textContent = mg.totalScore + ' 分';
-          setTimeout(mgNextChoice, 950);
-        };
-        grid.appendChild(btn);
-      });
-      mgStartCountdown('mgTimerBar', 'mgTimerText', lv.time, function() {
-        if (mg.answered) return; mg.answered = true; mg.streak = 0;
-        document.querySelectorAll('#mgOptionsGrid .opt-btn').forEach(function(b) { b.disabled = true; if (b.textContent.indexOf(correctText) !== -1) b.classList.add('correct'); });
-        fb.classList.remove('hidden'); fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)';
-        fb.textContent = '⏰ 時間到！正解：' + correctText;
-        setTimeout(mgNextChoice, 1000);
-      });
-    }
-    function mgNextChoice() {
-      var isStreak = mg.mode === 'mg_streak';
-      var lv = isStreak ? MG_NEW_LEVELS[mg.levelIdx] : MG_EXAM_LEVELS[mg.levelIdx];
-      mg.qIdx++;
-      if (mg.qIdx < lv.count) { mgRenderChoice(); return; }
-      if (isStreak) {
-        if (mg.levelCorrect >= lv.pass) {
-          if (mg.levelIdx === 3) { mgShowStage('🏆 完成挑戰！', '連勝' + lv.passTitle, '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題｜最高連勝：' + mg.maxStreak + ' 題｜總分：' + mg.totalScore + ' / 100 分', '返回首頁', mgQuit); }
-          else { mgShowStage('🎉 過關！', '完成' + lv.name, '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題（達標 ' + lv.pass + ' 題）｜最高連勝：' + mg.maxStreak, '進入下一級', function() { mgStartChoiceLevel(mg.levelIdx + 1); }); }
-        } else {
-          mgShowStage('挑戰結束', '止步於' + lv.name, '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題（未達一半門檻 ' + lv.pass + ' 題）｜最高連勝：' + mg.maxStreak + ' 題｜總分：' + mg.totalScore, '返回首頁', mgQuit);
-        }
-      } else {
-        if (mg.levelCorrect >= lv.pass) {
-          if (mg.levelIdx === 3) mgShowStage('👑 狀元及第！', '榮獲「狀元」', '成功通過殿試！總分：' + mg.totalScore + ' / 100 分', '返回首頁', mgQuit);
-          else mgShowStage('🎉 通過' + lv.name + '！', '榮獲「' + lv.passTitle + '」', '本關答對 ' + mg.levelCorrect + '/' + lv.count + ' 題｜累計：' + mg.totalScore + ' 分', '進入下一關', function() { mgStartChoiceLevel(mg.levelIdx + 1); });
-        } else {
-          mgShowStage('挑戰結束', '止步於' + lv.name, '答對 ' + mg.levelCorrect + '/' + lv.count + ' 題（未達標 ' + lv.pass + ' 題）｜總分：' + mg.totalScore, '返回首頁', mgQuit);
-        }
-      }
-    }
-
-    // 2. 字詞配對
-    function mgStartMatchLevel(idx) {
-      mg.levelIdx = idx;
-      var lv = MG_MATCH_LEVELS[idx];
-      var picked = mgDrawPool(lv.pairs);
-      mg.match = {
-        pairs: picked.map(function(q, i) { return { id: String(i), qShort: String(q.question || '').trim(), ans: getAnsText(q) }; }),
-        selectedLeft: null, matchedCount: 0, lives: 5, locked: false
-      };
-      document.getElementById('mgMatchProg').textContent = lv.name + ' (0/' + lv.pairs + ')';
-      document.getElementById('mgMatchLives').textContent = '❤️❤️❤️❤️❤️';
-      document.getElementById('mgMatchLivesNum').textContent = '5 次';
-      document.getElementById('mgMatchScore').textContent = mg.totalScore + ' 分';
-      document.getElementById('mgMatchFeedback').classList.add('hidden');
-      var leftEl = document.getElementById('mgMatchLeft'); leftEl.innerHTML = '';
-      var rightEl = document.getElementById('mgMatchRight'); rightEl.innerHTML = '';
-
-      shuffle(mg.match.pairs).forEach(function(p) {
-        var d = document.createElement('div'); d.className = 'match-item'; d.textContent = p.qShort; d.setAttribute('data-id', p.id);
-        d.onclick = function() {
-          if (mg.match.locked || d.classList.contains('matched')) return;
-          document.querySelectorAll('#mgMatchLeft .match-item').forEach(function(x) { x.classList.remove('selected'); });
-          d.classList.add('selected'); mg.match.selectedLeft = d;
-        };
-        leftEl.appendChild(d);
-      });
-      shuffle(mg.match.pairs).forEach(function(p) {
-        var d = document.createElement('div'); d.className = 'match-item'; d.textContent = p.ans; d.setAttribute('data-id', p.id);
-        d.onclick = function() {
-          if (mg.match.locked || !mg.match.selectedLeft || d.classList.contains('matched')) return;
-          var lEl = mg.match.selectedLeft, fb = document.getElementById('mgMatchFeedback'); fb.classList.remove('hidden');
-          if (lEl.getAttribute('data-id') === d.getAttribute('data-id')) {
-            lEl.classList.remove('selected'); lEl.classList.add('matched'); d.classList.add('matched');
-            mg.match.selectedLeft = null; mg.match.matchedCount++; mg.totalScore += lv.points;
-            fb.style.background = '#e3f3ec'; fb.style.color = '#1a543b'; fb.textContent = '✅ 配對成功！+' + lv.points + ' 分';
-            document.getElementById('mgMatchProg').textContent = lv.name + ' (' + mg.match.matchedCount + '/' + lv.pairs + ')';
-            document.getElementById('mgMatchScore').textContent = mg.totalScore + ' 分';
-            if (mg.match.matchedCount === lv.pairs) {
-              if (idx === 3) mgShowStage('🏆 全部完成！', '配對狀元', '完成全部 4 關字詞配對！總分：' + mg.totalScore + ' 分', '返回首頁', mgQuit);
-              else mgShowStage('🎉 過關！', '榮獲「' + lv.passTitle + '」', '完成 ' + lv.pairs + ' 對配對！累計：' + mg.totalScore + ' 分', '進入下一關', function() { mgStartMatchLevel(idx + 1); });
-            }
-          } else {
-            mg.match.lives--; d.classList.add('wrong'); setTimeout(function() { d.classList.remove('wrong'); }, 350);
-            document.getElementById('mgMatchLives').textContent = '❤️'.repeat(Math.max(0, mg.match.lives)) + '🖤'.repeat(Math.max(0, 5 - mg.match.lives));
-            document.getElementById('mgMatchLivesNum').textContent = mg.match.lives + ' 次';
-            if (mg.match.lives <= 0) {
-              mg.match.locked = true;
-              setTimeout(function() { mgShowStage('💔 生命值用盡', '挑戰結束', '目前得分：' + mg.totalScore + ' 分', '返回首頁', mgQuit); }, 600);
-            } else {
-              fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)'; fb.textContent = '❌ 配對有誤！剩餘 ' + mg.match.lives + ' 條生命值';
-            }
-          }
-        };
-        rightEl.appendChild(d);
-      });
-      showView('mgMatchView');
-    }
-
-    // 3. 水墨翻牌
-    function mgStartFlipLevel(idx) {
-      mg.levelIdx = idx; clearTimeout(mg.flip.mismatchTimer);
-      var lv = MG_FLIP_LEVELS[idx];
-      var picked = mgDrawPool(lv.pairs);
-      var deck = [];
-      picked.forEach(function(q, i) {
-        deck.push({ pairId: i, kind: 'Q', text: String(q.question || '').trim() });
-        deck.push({ pairId: i, kind: 'A', text: String(getAnsText(q) || '').trim() });
-      });
-      mg.flip = { flipped: [], matchedPairs: 0, totalPairs: lv.pairs, moves: 0, lives: 5, lock: false, mismatchTimer: null };
-      document.getElementById('mgFlipProg').textContent = lv.name + ' (0/' + lv.pairs + ')';
-      document.getElementById('mgFlipLives').textContent = '❤️❤️❤️❤️❤️';
-      document.getElementById('mgFlipScore').textContent = mg.totalScore + ' 分';
-      document.getElementById('mgFlipMoves').textContent = '0 步';
-      document.getElementById('mgFlipFeedback').classList.add('hidden');
-      document.getElementById('mgFlipCoverBtn').classList.add('hidden');
-      var grid = document.getElementById('mgFlipGrid'); grid.innerHTML = '';
-      shuffle(deck).forEach(function(c) {
-        var card = document.createElement('div'); card.className = 'flip-card';
-        card.innerHTML = '<div class="flip-inner"><div class="flip-front">墨</div><div class="flip-back">' + c.text + '</div></div>';
-        card.onclick = function() {
-          if (mg.flip.lock) { mgCoverMismatch(); return; }
-          if (card.classList.contains('flipped') || card.classList.contains('matched')) return;
-          card.classList.add('flipped');
-          mg.flip.flipped.push({ el: card, data: c });
-          if (mg.flip.flipped.length === 2) {
-            mg.flip.moves++; document.getElementById('mgFlipMoves').textContent = mg.flip.moves + ' 步';
-            var a = mg.flip.flipped[0], b = mg.flip.flipped[1];
-            var fb = document.getElementById('mgFlipFeedback'); fb.classList.remove('hidden');
-            if (a.data.pairId === b.data.pairId && a.data.kind !== b.data.kind) {
-              a.el.classList.add('matched'); b.el.classList.add('matched');
-              mg.flip.flipped = []; mg.flip.matchedPairs++; mg.totalScore += lv.points;
-              fb.style.background = '#e3f3ec'; fb.style.color = '#1a543b'; fb.textContent = '✅ 配對成功！+' + lv.points + ' 分';
-              document.getElementById('mgFlipProg').textContent = lv.name + ' (' + mg.flip.matchedPairs + '/' + lv.pairs + ')';
-              document.getElementById('mgFlipScore').textContent = mg.totalScore + ' 分';
-              if (mg.flip.matchedPairs === lv.pairs) {
-                if (idx === 3) setTimeout(function() { mgShowStage('🏆 全部完成！', '記憶狀元', '總分：' + mg.totalScore + ' 分', '返回首頁', mgQuit); }, 500);
-                else setTimeout(function() { mgShowStage('🎉 過關！', '榮獲「' + lv.passTitle + '」', '共翻了 ' + mg.flip.moves + ' 步！累計：' + mg.totalScore + ' 分', '進入下一關', function() { mgStartFlipLevel(idx + 1); }); }, 500);
-              }
-            } else {
-              mg.flip.lives--; mg.flip.lock = true;
-              document.getElementById('mgFlipLives').textContent = '❤️'.repeat(Math.max(0, mg.flip.lives)) + '🖤'.repeat(Math.max(0, 5 - mg.flip.lives));
-              if (mg.flip.lives <= 0) {
-                fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)'; fb.textContent = '💔 生命值用盡！';
-                setTimeout(function() { mgShowStage('💔 生命值用盡', '挑戰結束', '目前得分：' + mg.totalScore + ' 分', '返回首頁', mgQuit); }, 900);
-              } else {
-                fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)'; fb.textContent = '❌ 配對錯誤！剩餘 ' + mg.flip.lives + ' 條生命';
-                document.getElementById('mgFlipCoverBtn').classList.remove('hidden');
-                mg.flip.mismatchTimer = setTimeout(mgCoverMismatch, 2500);
-              }
-            }
-          }
-        };
-        grid.appendChild(card);
-      });
-      showView('mgFlipView');
-    }
-    function mgCoverMismatch() {
-      if (!mg.flip.lock || mg.flip.flipped.length !== 2) return;
-      clearTimeout(mg.flip.mismatchTimer);
-      mg.flip.flipped[0].el.classList.remove('flipped');
-      mg.flip.flipped[1].el.classList.remove('flipped');
-      mg.flip.flipped = []; mg.flip.lock = false;
-      document.getElementById('mgFlipFeedback').classList.add('hidden');
-      document.getElementById('mgFlipCoverBtn').classList.add('hidden');
-    }
-
-    // 4. 限時疾答（是非判斷）
-    function mgStartSpeedLevel(idx) {
-      mg.levelIdx = idx; mg.qIdx = 0; mg.levelCorrect = 0;
-      mg.currentQs = mgDrawPool(MG_NEW_LEVELS[idx].count);
-      showView('mgSpeedView'); mgRenderSpeed();
-    }
-    function mgRenderSpeed() {
-      clearInterval(mg.timer); mg.answered = false;
-      var lv = MG_NEW_LEVELS[mg.levelIdx], q = mg.currentQs[mg.qIdx];
-      var correct = getAnsText(q), wrongs = getWrongTexts(q);
-      var isTrue = Math.random() < 0.5 || !wrongs.length;
-      var shown = isTrue ? correct : wrongs[Math.floor(Math.random() * wrongs.length)];
-      mg.speed = { isTrue: isTrue, correctAns: correct, shownAns: shown, qText: q.question };
-      document.getElementById('mgSpeedLevel').textContent = lv.name;
-      document.getElementById('mgSpeedProg').textContent = (mg.qIdx + 1) + '/' + lv.count;
-      document.getElementById('mgSpeedTime').textContent = lv.time + ' 秒';
-      document.getElementById('mgSpeedScore').textContent = mg.totalScore + ' 分';
-      document.getElementById('mgSpeedCard').innerHTML = '<span class="topic-tag">' + q.passage + '</span><div>' + String(q.question || '').trim() + '</div><div style="color:var(--jade); margin-top:6px;">答案是：「' + shown + '」？</div>';
-      document.getElementById('mgSpeedFeedback').classList.add('hidden');
-      document.getElementById('mgSpeedTrueBtn').disabled = false;
-      document.getElementById('mgSpeedFalseBtn').disabled = false;
-      mgStartCountdown('mgSpeedTimerBar', 'mgSpeedTimerText', lv.time, function() { if (!mg.answered) mgAnswerSpeed(null); });
-    }
-    function mgAnswerSpeed(choice) {
-      if (mg.answered) return; mg.answered = true; clearInterval(mg.timer);
-      document.getElementById('mgSpeedTrueBtn').disabled = true; document.getElementById('mgSpeedFalseBtn').disabled = true;
-      var lv = MG_NEW_LEVELS[mg.levelIdx], fb = document.getElementById('mgSpeedFeedback'); fb.classList.remove('hidden');
-      if (choice === mg.speed.isTrue) {
-        mg.levelCorrect++; mg.totalScore += lv.points;
-        fb.style.background = '#e3f3ec'; fb.style.color = '#1a543b'; fb.textContent = '✅ 判斷正確！+' + lv.points + ' 分';
-      } else {
-        fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)'; fb.textContent = (choice === null ? '⏰ 時間到！' : '❌ 判斷錯誤！') + '正確答案：' + mg.speed.correctAns;
-      }
-      document.getElementById('mgSpeedScore').textContent = mg.totalScore + ' 分';
-      setTimeout(function() {
-        mg.qIdx++;
-        if (mg.qIdx < lv.count) mgRenderSpeed();
-        else if (mg.levelCorrect >= lv.pass) {
-          if (mg.levelIdx === 3) mgShowStage('🏆 完成挑戰！', '疾答狀元', '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題｜總分：' + mg.totalScore + ' / 100 分', '返回首頁', mgQuit);
-          else mgShowStage('🎉 過關！', '完成' + lv.name, '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題（達標 ' + lv.pass + ' 題）', '進入下一級', function() { mgStartSpeedLevel(mg.levelIdx + 1); });
-        } else {
-          mgShowStage('挑戰結束', '止步於' + lv.name, '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題（未達一半門檻 ' + lv.pass + ' 題）｜總分：' + mg.totalScore, '返回首頁', mgQuit);
-        }
-      }, 950);
-    }
-
-    // 5. 詞海尋蹤（2x2 -> 5x5 挑錯字）
-    function mgStartGridLevel(idx) {
-      mg.levelIdx = idx; mg.qIdx = 0; mg.levelCorrect = 0; mg.grid.lives = 5;
-      document.getElementById('mgGridLives').textContent = '❤️❤️❤️❤️❤️';
-      showView('mgGridView'); mgRenderGrid();
-    }
-    function mgRenderGrid() {
-      clearInterval(mg.timer); mg.answered = false;
-      var lv = MG_NEW_LEVELS[mg.levelIdx], n = lv.gridSize, total = n * n;
-      var items = mgDrawPool(total);
-      var wrongIdx = Math.floor(Math.random() * total);
-      var prevLives = (mg.grid && typeof mg.grid.lives === 'number') ? mg.grid.lives : 5;
-      mg.grid = { wrongIdx: wrongIdx, correctAns: getAnsText(items[wrongIdx]), qShort: String(items[wrongIdx].question || '').trim(), lives: prevLives };
-      document.getElementById('mgGridLives').textContent = '❤️'.repeat(Math.max(0, prevLives)) + '🖤'.repeat(Math.max(0, 5 - prevLives));
-      document.getElementById('mgGridLevel').textContent = lv.name + ' (' + n + '×' + n + ')';
-      document.getElementById('mgGridProg').textContent = (mg.qIdx + 1) + '/' + lv.count;
-      document.getElementById('mgGridScore').textContent = mg.totalScore + ' 分';
-      document.getElementById('mgGridFeedback').classList.add('hidden');
-
-      var board = document.getElementById('mgGridBoard');
-      board.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
-      board.innerHTML = '';
-      items.forEach(function(q, i) {
-        var cell = document.createElement('div'); cell.className = 'grid-cell';
-        var ans = getAnsText(q);
-        if (i === wrongIdx) {
-          var wrongs = getWrongTexts(q);
-          if (wrongs.length) ans = wrongs[Math.floor(Math.random() * wrongs.length)];
-        }
-        cell.innerHTML = '<div class="gc-term">' + String(q.question || '').trim() + '</div><div class="gc-meaning">' + String(ans || '').trim() + '</div>';
-        cell.onclick = function() { mgPickGrid(cell, i); };
-        board.appendChild(cell);
-      });
-      mgStartCountdown('mgGridTimerBar', 'mgGridTimerText', 25, function() { if (!mg.answered) mgPickGrid(null, -1); });
-    }
-    function mgPickGrid(cell, i) {
-      if (mg.answered) return; mg.answered = true; clearInterval(mg.timer);
-      var lv = MG_NEW_LEVELS[mg.levelIdx], fb = document.getElementById('mgGridFeedback'); fb.classList.remove('hidden');
-      var cells = document.querySelectorAll('#mgGridBoard .grid-cell');
-      if (cells[mg.grid.wrongIdx]) cells[mg.grid.wrongIdx].classList.add('correct');
-      if (i === mg.grid.wrongIdx) {
-        mg.levelCorrect++; mg.totalScore += lv.points;
-        fb.style.background = '#e3f3ec'; fb.style.color = '#1a543b'; fb.textContent = '✅ 眼明手快！找出配錯一格！+' + lv.points + ' 分';
-      } else {
-        mg.grid.lives--;
-        if (cell) cell.classList.add('wrong');
-        document.getElementById('mgGridLives').textContent = '❤️'.repeat(Math.max(0, mg.grid.lives)) + '🖤'.repeat(Math.max(0, 5 - mg.grid.lives));
-        if (mg.grid.lives <= 0) {
-          fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)'; fb.textContent = '💔 生命值用盡！正確答案應為：' + mg.grid.correctAns;
-          document.getElementById('mgGridScore').textContent = mg.totalScore + ' 分';
-          setTimeout(function() { mgShowStage('💔 生命值用盡', '挑戰結束', '止步於' + lv.name + '｜目前得分：' + mg.totalScore + ' 分', '返回首頁', mgQuit); }, 1000);
-          return;
-        }
-        fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)'; fb.textContent = (i === -1 ? '⏰ 時間到！' : '❌ 找錯了！') + '剩餘 ' + mg.grid.lives + ' 條生命｜正解：' + mg.grid.correctAns;
-      }
-      document.getElementById('mgGridScore').textContent = mg.totalScore + ' 分';
-      setTimeout(function() {
-        mg.qIdx++;
-        if (mg.qIdx < lv.count) mgRenderGrid();
-        else if (mg.levelIdx === 3) mgShowStage('🏆 完成挑戰！', '尋蹤狀元', '總分：' + mg.totalScore + ' / 100 分', '返回首頁', mgQuit);
-        else mgShowStage('🎉 過關！', '完成' + lv.name, '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題｜剩餘生命：' + mg.grid.lives, '進入下一級', function() { mgStartGridLevel(mg.levelIdx + 1); });
-      }, 1150);
-    }
-
-    // 7. 詩句填空（點選歸位）
-    function mgStartClozeLevel(idx) {
-      mg.levelIdx = idx; mg.qIdx = 0; mg.levelCorrect = 0;
-      mg.currentQs = mgDrawPool(MG_NEW_LEVELS[idx].count);
-      showView('mgClozeView'); mgRenderCloze();
-    }
-    function mgRenderCloze() {
-      clearInterval(mg.timer); mg.answered = false;
-      var lv = MG_NEW_LEVELS[mg.levelIdx], q = mg.currentQs[mg.qIdx];
-      var correct = getAnsText(q); mg.cloze = { correctAns: correct };
-      document.getElementById('mgClozeLevel').textContent = lv.name;
-      document.getElementById('mgClozeProg').textContent = (mg.qIdx + 1) + '/' + lv.count;
-      document.getElementById('mgClozeTime').textContent = lv.time + ' 秒';
-      document.getElementById('mgClozeScore').textContent = mg.totalScore + ' 分';
-      document.getElementById('mgClozeCard').innerHTML = '<span class="topic-tag">' + q.passage + '</span><div>' + q.question + '<br><span class="cloze-blank" id="mgClozeBlank">？</span></div>';
-      document.getElementById('mgClozeFeedback').classList.add('hidden');
-      var opts = document.getElementById('mgClozeOptions'); opts.innerHTML = '';
-      shuffle((q.options || []).map(function(t) { return { text: t, ok: t === correct }; })).forEach(function(opt) {
-        var btn = document.createElement('button'); btn.className = 'opt-btn'; btn.style.textAlign = 'center'; btn.textContent = opt.text;
-        btn.onclick = function() {
-          if (mg.answered) return; mg.answered = true; clearInterval(mg.timer);
-          document.getElementById('mgClozeBlank').textContent = opt.text;
-          document.querySelectorAll('#mgClozeOptions .opt-btn').forEach(function(b) { b.disabled = true; if (b.textContent === correct) b.classList.add('correct'); });
-          var fb = document.getElementById('mgClozeFeedback'); fb.classList.remove('hidden');
-          if (opt.ok) {
-            mg.levelCorrect++; mg.totalScore += lv.points;
-            fb.style.background = '#e3f3ec'; fb.style.color = '#1a543b'; fb.textContent = '✅ 填空正確！+' + lv.points + ' 分';
-          } else {
-            btn.classList.add('wrong');
-            fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)'; fb.textContent = '❌ 填空有誤！正解：' + correct;
-          }
-          document.getElementById('mgClozeScore').textContent = mg.totalScore + ' 分';
-          setTimeout(function() {
-            mg.qIdx++;
-            if (mg.qIdx < lv.count) mgRenderCloze();
-            else if (mg.levelIdx === 3) mgShowStage('🏆 完成挑戰！', '填空狀元', '總分：' + mg.totalScore + ' / 100 分', '返回首頁', mgQuit);
-            else mgShowStage('🎉 過關！', '完成' + lv.name, '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題', '進入下一級', function() { mgStartClozeLevel(mg.levelIdx + 1); });
-          }, 1000);
-        };
-        opts.appendChild(btn);
-      });
-      mgStartCountdown('mgClozeTimerBar', 'mgClozeTimerText', lv.time, function() {
-        if (mg.answered) return; mg.answered = true;
-        document.getElementById('mgClozeBlank').textContent = correct;
-        document.querySelectorAll('#mgClozeOptions .opt-btn').forEach(function(b) { b.disabled = true; if (b.textContent === correct) b.classList.add('correct'); });
-        var fb = document.getElementById('mgClozeFeedback'); fb.classList.remove('hidden'); fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)'; fb.textContent = '⏰ 時間到！正解：' + correct;
-        setTimeout(function() {
-          mg.qIdx++;
-          if (mg.qIdx < lv.count) mgRenderCloze();
-          else if (mg.levelIdx === 3) mgShowStage('🏆 完成挑戰！', '填空狀元', '總分：' + mg.totalScore + ' / 100 分', '返回首頁', mgQuit);
-          else mgShowStage('🎉 過關！', '完成' + lv.name, '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題', '進入下一級', function() { mgStartClozeLevel(mg.levelIdx + 1); });
-        }, 1000);
-      });
-    }
-
-
-    // ========== 等級、模擬人、衣冠鋪、真實獎品 ==========
-    var RANK_TIERS = [
-      { level: 1, title: '童生', minScore: 0,    minItems: 0, discount: 1.00, label: '原價' },
-      { level: 2, title: '秀才', minScore: 200,  minItems: 2, discount: 0.95, label: '95 折' },
-      { level: 3, title: '舉人', minScore: 500,  minItems: 4, discount: 0.90, label: '9 折' },
-      { level: 4, title: '進士', minScore: 1000, minItems: 6, discount: 0.85, label: '85 折' },
-      { level: 5, title: '狀元', minScore: 2000, minItems: 8, discount: 0.80, label: '8 折' }
-    ];
-
-    var SHOP_ITEMS = [
-      { id: 'hair_bun',    cat: 'hair',   name: '書生束髮',   price: 60,  tag: '古風' },
-      { id: 'hair_cat',    cat: 'hair',   name: '貓耳髮箍',   price: 100, tag: '現代' },
-      { id: 'hair_hat',    cat: 'hair',   name: '儒生方巾',   price: 150, tag: '古風' },
-      { id: 'hair_crown',  cat: 'hair',   name: '狀元金冠',   price: 400, tag: '限定' },
-      { id: 'outfit_qing', cat: 'outfit', name: '竹林青衫',   price: 80,  tag: '古風' },
-      { id: 'outfit_hood', cat: 'outfit', name: '學院衛衣',   price: 120, tag: '現代' },
-      { id: 'outfit_red',  cat: 'outfit', name: '緋紅舉人袍', price: 240, tag: '古風' },
-      { id: 'outfit_gold', cat: 'outfit', name: '金絲狀元袍', price: 500, tag: '限定' },
-      { id: 'acc_glass',   cat: 'acc',    name: '黑框眼鏡',   price: 70,  tag: '現代' },
-      { id: 'acc_fan',     cat: 'acc',    name: '水墨摺扇',   price: 90,  tag: '古風' },
-      { id: 'acc_phone',   cat: 'acc',    name: '藍牙耳機',   price: 140, tag: '現代' },
-      { id: 'acc_lantern', cat: 'acc',    name: '祈福金燈籠', price: 260, tag: '限定' }
-    ];
-
-    var REWARDS_LIST = [
-      { id: 'rw_sticker', name: '精緻貼紙／免抄罰一次', reqLevel: 2, reqItems: 2, cost: 150 },
-      { id: 'rw_seat',    name: '自行選擇座位一星期',   reqLevel: 3, reqItems: 4, cost: 300 },
-      { id: 'rw_boba',    name: '珍珠奶茶／手搖飲一杯', reqLevel: 4, reqItems: 6, cost: 600 },
-      { id: 'rw_gift',    name: '自選獎品大禮包',       reqLevel: 5, reqItems: 8, cost: 1000 }
-    ];
-
-    var curAvatar = { body: 'male', skin: '#f5cfa0', owned: [], equipped: { hair: '', outfit: '', acc: '' } };
-    var sessionQStats = [];
-
-    function getMyStat() {
-      return (appState.leaderboard.allStats || []).find(function(s) { return s.email === appState.currentEmail; }) || null;
-    }
-
-    function getMyRankTier(stat) {
-      var earned = stat ? (Number(stat.totalEarnedAllTime) || 0) : 0;
-      var ownedCount = (stat && stat.avatar && Array.isArray(stat.avatar.owned)) ? stat.avatar.owned.length : (curAvatar.owned || []).length;
-      var tier = RANK_TIERS[0];
-      for (var i = 0; i < RANK_TIERS.length; i++) {
-        if (earned >= RANK_TIERS[i].minScore && ownedCount >= RANK_TIERS[i].minItems) tier = RANK_TIERS[i];
-      }
-      return tier;
-    }
-
-    function buildAvatarSvg(av) {
-      var skin = av.skin || '#f5cfa0';
-      var eq = av.equipped || {};
-      var bodyColor = '#d8cfc0';
-      if (eq.outfit === 'outfit_qing') bodyColor = '#3f6f68';
-      if (eq.outfit === 'outfit_hood') bodyColor = '#4a607a';
-      if (eq.outfit === 'outfit_red')  bodyColor = '#8c2f27';
-      if (eq.outfit === 'outfit_gold') bodyColor = '#c6922c';
-
-      var hairSvg = '<path d="M40 52 C40 24, 90 24, 90 52 C90 40, 40 40, 40 52 Z" fill="#2c2623"/>';
-      if (av.body === 'female') hairSvg += '<path d="M36 52 L32 82 L44 76 Z M94 52 L98 82 L86 76 Z" fill="#2c2623"/>';
-      if (eq.hair === 'hair_bun') hairSvg += '<circle cx="65" cy="24" r="10" fill="#2c2623"/><rect x="52" y="22" width="26" height="3" fill="#c6922c"/>';
-      if (eq.hair === 'hair_cat') hairSvg += '<polygon points="44,34 50,14 60,30" fill="#8c2f27"/><polygon points="86,34 80,14 70,30" fill="#8c2f27"/>';
-      if (eq.hair === 'hair_hat') hairSvg += '<rect x="38" y="26" width="54" height="16" rx="4" fill="#2e5a5c"/><rect x="46" y="18" width="38" height="12" rx="3" fill="#234446"/>';
-      if (eq.hair === 'hair_crown') hairSvg += '<path d="M40 34 L46 14 L56 26 L65 10 L74 26 L84 14 L90 34 Z" fill="#d9a536" stroke="#8c2f27" stroke-width="1.5"/>';
-
-      var accSvg = '';
-      if (eq.acc === 'acc_glass') accSvg += '<rect x="47" y="50" width="14" height="10" rx="2" fill="none" stroke="#1e1e1e" stroke-width="2"/><rect x="69" y="50" width="14" height="10" rx="2" fill="none" stroke="#1e1e1e" stroke-width="2"/><line x1="61" y1="54" x2="69" y2="54" stroke="#1e1e1e" stroke-width="2"/>';
-      if (eq.acc === 'acc_fan') accSvg += '<path d="M92 108 L118 82 A26 26 0 0 1 124 108 Z" fill="#fffdf8" stroke="#8c2f27" stroke-width="1.5"/>';
-      if (eq.acc === 'acc_phone') accSvg += '<path d="M38 56 A27 27 0 0 1 92 56" fill="none" stroke="#333" stroke-width="4"/><rect x="33" y="52" width="7" height="16" rx="3" fill="#8c2f27"/><rect x="90" y="52" width="7" height="16" rx="3" fill="#8c2f27"/>';
-      if (eq.acc === 'acc_lantern') accSvg += '<line x1="22" y1="90" x2="22" y2="104" stroke="#8c2f27" stroke-width="2"/><ellipse cx="22" cy="116" rx="11" ry="13" fill="#e04f3e" stroke="#c6922c" stroke-width="2"/>';
-
-      return '<svg viewBox="0 0 130 150" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">'
-        + '<path d="M30 148 L36 96 C36 88, 94 88, 94 96 L100 148 Z" fill="' + bodyColor + '" stroke="#23201b" stroke-width="1.5"/>'
-        + '<path d="M56 90 L65 110 L74 90" fill="none" stroke="#fffdf8" stroke-width="3"/>'
-        + '<circle cx="65" cy="56" r="26" fill="' + skin + '" stroke="#23201b" stroke-width="1.5"/>'
-        + '<circle cx="55" cy="56" r="2.6" fill="#23201b"/><circle cx="75" cy="56" r="2.6" fill="#23201b"/>'
-        + '<path d="M58 68 Q65 74 72 68" fill="none" stroke="#8c2f27" stroke-width="2" stroke-linecap="round"/>'
-        + hairSvg + accSvg + '</svg>';
-    }
-
-    function openShopView() {
-      if (!appState.currentEmail) { alert('請先在首頁左上角選取你的學校電郵！'); return; }
-      var st = getMyStat();
-      if (st && st.avatar) {
-        curAvatar = {
-          body: st.avatar.body || 'male',
-          skin: st.avatar.skin || '#f5cfa0',
-          owned: (st.avatar.owned || []).slice(),
-          equipped: Object.assign({ hair: '', outfit: '', acc: '' }, st.avatar.equipped || {})
-        };
-      }
-      renderShopUI();
-      showView('shopView');
-    }
-
-    function setAvatarBase(b) { curAvatar.body = b; renderShopUI(); }
-    function setAvatarSkin(s) { curAvatar.skin = s; renderShopUI(); }
-
-    function renderShopUI() {
-      var st = getMyStat();
-      var tier = getMyRankTier(st);
-      var avail = st ? (Number(st.availableSilver) || 0) : 0;
-      var earned = st ? (Number(st.totalEarnedAllTime) || 0) : 0;
-      document.getElementById('shopAvatarStage').innerHTML = buildAvatarSvg(curAvatar);
-      document.getElementById('shopRankInfo').textContent = 'Lv.' + tier.level + ' ' + tier.title + '（' + tier.label + '）';
-      document.getElementById('shopTotalEarned').textContent = earned;
-      document.getElementById('shopAvailSilver').textContent = avail;
-      document.getElementById('shopOwnedCount').textContent = curAvatar.owned.length;
-
-      var grid = document.getElementById('shopItemsGrid');
-      grid.innerHTML = '';
-      SHOP_ITEMS.forEach(function(item) {
-        var owned = curAvatar.owned.indexOf(item.id) !== -1;
-        var equipped = curAvatar.equipped[item.cat] === item.id;
-        var finalPrice = Math.round(item.price * tier.discount);
-        var priceHtml = tier.discount < 1
-          ? '<s style="color:var(--muted); font-size:0.8rem;">' + item.price + '</s> <strong style="color:var(--accent);">' + finalPrice + ' 文銀</strong>'
-          : '<strong>' + finalPrice + ' 文銀</strong>';
-
-        var card = document.createElement('div');
-        card.className = 'shop-item' + (equipped ? ' equipped' : (owned ? ' owned' : ''));
-        card.innerHTML = '<div style="font-size:0.75rem; color:var(--muted);">' + item.tag + '</div>'
-          + '<div style="font-weight:bold;">' + item.name + '</div>'
-          + '<div>' + (owned ? '<span style="color:var(--ok); font-size:0.85rem;">已擁有</span>' : priceHtml) + '</div>'
-          + '<button class="pill' + (equipped ? ' active' : '') + '" style="margin-top:auto;">' + (equipped ? '卸下' : (owned ? '穿戴' : '購買')) + '</button>';
-
-        card.querySelector('button').onclick = function() {
-          if (owned) {
-            curAvatar.equipped[item.cat] = equipped ? '' : item.id;
-            renderShopUI();
-          } else {
-            if (avail < finalPrice) { alert('可用文銀不足！（需要 ' + finalPrice + ' 文銀，目前有 ' + avail + ' 文銀）'); return; }
-            if (!confirm('確定花費 ' + finalPrice + ' 文銀購買「' + item.name + '」？')) return;
-            curAvatar.owned.push(item.id);
-            curAvatar.equipped[item.cat] = item.id;
-            saveAvatarChanges(finalPrice);
-          }
-        };
-        grid.appendChild(card);
-      });
-    }
-
-    function saveAvatarChanges(costAdd) {
-      var stu = appState.students.find(function(s) { return s.email === appState.currentEmail; });
-      fetch(GAS_API_URL, {
-        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          mode: 'save_avatar',
-          email: appState.currentEmail,
-          chiName: stu ? stu.chiName : appState.currentEmail,
-          body: curAvatar.body,
-          skin: curAvatar.skin,
-          owned: curAvatar.owned,
-          equipped: curAvatar.equipped,
-          costAdd: costAdd || 0
-        })
-      }).then(function(r) { return r.json(); }).then(function(res) {
-        if (res.status === 'success') {
-          sessionQStats = [];
-          appState.leaderboard = res.leaderboard;
-          renderUserStats();
-          renderShopUI();
-          alert(costAdd > 0 ? '🎉 購買成功並已儲存造型！' : '✅ 造型已儲存！');
-        } else { alert('儲存失敗：' + (res.message || '')); }
-      }).catch(function() { alert('連線失敗，請稍後再試。'); });
-    }
-
-    function openRewardsView() {
-      if (!appState.currentEmail) { alert('請先在首頁左上角選取你的學校電郵！'); return; }
-      var st = getMyStat();
-      var tier = getMyRankTier(st);
-      var avail = st ? (Number(st.availableSilver) || 0) : 0;
-      var earned = st ? (Number(st.totalEarnedAllTime) || 0) : 0;
-      var ownedCount = (st && st.avatar && Array.isArray(st.avatar.owned)) ? st.avatar.owned.length : 0;
-
-      document.getElementById('rwRankTitle').textContent = 'Lv.' + tier.level + ' ' + tier.title;
-      document.getElementById('rwTotalEarned').textContent = earned;
-      document.getElementById('rwOwnedCount').textContent = ownedCount;
-      document.getElementById('rwAvailSilver').textContent = avail;
-
-      var list = document.getElementById('rewardsList');
-      list.innerHTML = '';
-      REWARDS_LIST.forEach(function(rw) {
-        var reqTier = RANK_TIERS[rw.reqLevel - 1];
-        var unlocked = tier.level >= rw.reqLevel && ownedCount >= rw.reqItems;
-        var row = document.createElement('div');
-        row.className = 'reward-card';
-        row.innerHTML = '<div><div style="font-weight:bold; font-size:1.05rem;">' + rw.name + '</div>'
-          + '<div style="font-size:0.85rem; color:var(--muted);">條件：達 Lv.' + rw.reqLevel + ' ' + reqTier.title + '（' + reqTier.minScore + '分＋擁有 ' + rw.reqItems + ' 件衣冠）｜兌換消耗：<strong>' + rw.cost + ' 文銀</strong></div></div>'
-          + '<button class="pill' + (unlocked && avail >= rw.cost ? ' active' : '') + '">' + (unlocked ? (avail >= rw.cost ? '立即兌換' : '文銀不足') : '未達門檻') + '</button>';
-        row.querySelector('button').onclick = function() {
-          if (!unlocked) { alert('尚未符合兌換門檻！'); return; }
-          if (avail < rw.cost) { alert('可用文銀不足！'); return; }
-          if (!confirm('確定花費 ' + rw.cost + ' 文銀兌換「' + rw.name + '」？')) return;
-          var stu = appState.students.find(function(s) { return s.email === appState.currentEmail; });
-          fetch(GAS_API_URL, {
-            method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              mode: 'redeem_reward',
-              email: appState.currentEmail,
-              chiName: stu ? stu.chiName : appState.currentEmail,
-              rankTitle: 'Lv.' + tier.level + ' ' + tier.title,
-              rewardName: rw.name,
-              cost: rw.cost
-            })
-          }).then(function(r) { return r.json(); }).then(function(res) {
-            if (res.status === 'success') {
-              appState.leaderboard = res.leaderboard;
-              renderUserStats();
-              openRewardsView();
-              alert('🎉 兌換成功！\n獎品：' + rw.name + '\n核銷碼：' + res.redeemCode + '\n請截圖交給老師領取！');
-            } else { alert('兌換失敗：' + res.message); }
-          }).catch(function() { alert('連線失敗。'); });
-        };
-        list.appendChild(row);
-      });
-      showView('rewardsView');
-    }
-
-    window.addEventListener('DOMContentLoaded', function() {
-      bindEvents();
-      populateStandardPassages();
-      syncWithGoogleSheet();
-    });
-  </script>
+syncData();
+</script>
 </body>
 </html>
