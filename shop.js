@@ -1,100 +1,213 @@
-// ====== 墨林衣冠鋪：SVG 模擬人與商品圖示 ======
-let localAvatar = { owned: [], equipped: {} };
-try {
-  const savedAv = localStorage.getItem("ink_game_avatar");
-  if (savedAv) localAvatar = JSON.parse(savedAv);
-} catch (e) {}
+var curAvatar = {
+  body: 'male',
+  skin: '#f5cfa0',
+  owned: [],
+  equipped: { eye: '', nose: '', mouth: '', face: '', ear: '', hair: '', outfit: '', head: '', tool: '', shoe: '' }
+};
 
-function renderAvatarSVG(av = localAvatar, w = 48, h = 58) {
-  const eq = av.equipped || {};
-  const skin = av.skin || '#f5cfa0';
-  const outfitColor = eq.outfit === 'outfit_red' ? '#9e2020' : (eq.outfit === 'outfit_blue' ? '#2c4f6e' : '#cbb89d');
-  const eyeShape = eq.eye === 'eye_sharp'
-    ? `<path d="M16 23 L21 24 M27 24 L32 23" stroke="#222" stroke-width="2" fill="none"/>`
-    : `<circle cx="19" cy="24" r="1.6" fill="#222"/><circle cx="29" cy="24" r="1.6" fill="#222"/>`;
-  const mouthShape = eq.mouth === 'mouth_smile'
-    ? `<path d="M20 31 Q24 35 28 31" stroke="#6b2e2e" stroke-width="1.5" fill="none"/>`
-    : `<line x1="21" y1="32" x2="27" y2="32" stroke="#6b2e2e" stroke-width="1.5"/>`;
-  const hair = eq.hair === 'hair_long'
-    ? `<path d="M12 22 Q24 6 36 22 L38 40 L33 38 L33 20 Q24 14 15 20 L15 38 L10 40 Z" fill="#2b2118"/>`
-    : `<path d="M13 21 Q24 8 35 21 Z" fill="#2b2118"/><circle cx="24" cy="10" r="4" fill="#2b2118"/>`;
-  const acc = eq.acc === 'acc_cap'
-    ? `<rect x="14" y="8" width="20" height="7" rx="2" fill="#1a1a1a"/><rect x="8" y="13" width="32" height="2.5" fill="#1a1a1a"/>`
-    : (eq.acc === 'acc_jade' ? `<line x1="16" y1="10" x2="32" y2="10" stroke="#7fc8a9" stroke-width="2.5"/>` : '');
-  const tool = eq.tool === 'tool_fan'
-    ? `<path d="M38 42 Q46 32 45 44 Z" fill="#f6efe2" stroke="#8a7456"/>`
-    : (eq.tool === 'tool_brush' ? `<line x1="38" y1="30" x2="41" y2="50" stroke="#5a3820" stroke-width="2.5"/><circle cx="38" cy="29" r="2.2" fill="#111"/>` : '');
-  const ear = eq.ear === 'ear_jade'
-    ? `<circle cx="12" cy="25" r="2.6" fill="#d9f2e6" stroke="${skin}"/><circle cx="36" cy="25" r="2.6" fill="#d9f2e6" stroke="${skin}"/>`
-    : `<circle cx="12.5" cy="25" r="2.3" fill="${skin}"/><circle cx="35.5" cy="25" r="2.3" fill="${skin}"/>`;
-  const shoe = `<rect x="16" y="53" width="7" height="3.5" rx="1.5" fill="${eq.shoe ? '#2c2c2c' : '#8a7456'}"/><rect x="25" y="53" width="7" height="3.5" rx="1.5" fill="${eq.shoe ? '#2c2c2c' : '#8a7456'}"/>`;
-
-  return `<svg viewBox="0 0 48 58" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">
-    <path d="M13 36 Q24 34 35 36 L38 54 L10 54 Z" fill="${outfitColor}"/>
-    ${shoe}${ear}
-    <ellipse cx="24" cy="24" rx="${eq.face==='face_oval'?10.5:11.5}" ry="12" fill="${skin}"/>
-    ${hair}${acc}${eyeShape}
-    <line x1="24" y1="25" x2="24" y2="28.5" stroke="#a67c52" stroke-width="1.2"/>
-    ${mouthShape}${tool}
-  </svg>`;
+function getMyRankTier(stat) {
+  var earned = stat ? (Number(stat.totalEarnedAllTime) || 0) : 0;
+  var ownedCount = (stat && stat.avatar && Array.isArray(stat.avatar.owned)) ? stat.avatar.owned.length : (curAvatar.owned || []).length;
+  var tier = RANK_TIERS[0];
+  for (var i = 0; i < RANK_TIERS.length; i++) {
+    if (earned >= RANK_TIERS[i].minScore && ownedCount >= RANK_TIERS[i].minItems) tier = RANK_TIERS[i];
+  }
+  return tier;
 }
 
-function renderItemIconSVG(it) {
-  const map = {
-    eye_gentle:  `<circle cx="16" cy="24" r="3" fill="#222"/><circle cx="32" cy="24" r="3" fill="#222"/>`,
-    eye_sharp:   `<path d="M11 22 L20 25 M28 25 L37 22" stroke="#222" stroke-width="3" fill="none"/>`,
-    nose_small:  `<path d="M24 14 L24 30 L20 30" stroke="#a67c52" stroke-width="2.5" fill="none"/>`,
-    mouth_smile: `<path d="M14 22 Q24 34 34 22" stroke="#9e2020" stroke-width="2.8" fill="none"/>`,
-    mouth_serene:`<line x1="15" y1="24" x2="33" y2="24" stroke="#6b2e2e" stroke-width="2.8"/>`,
-    hair_bun:    `<path d="M10 28 Q24 8 38 28 Z" fill="#2b2118"/><circle cx="24" cy="11" r="6" fill="#2b2118"/>`,
-    hair_long:   `<path d="M12 22 Q24 6 36 22 L39 42 L32 39 L32 22 Q24 14 16 22 L16 39 L9 42 Z" fill="#2b2118"/>`,
-    face_oval:   `<ellipse cx="24" cy="24" rx="12" ry="15" fill="#f5cfa0" stroke="#c79e70"/>`,
-    ear_jade:    `<circle cx="16" cy="24" r="5" fill="#d9f2e6" stroke="#7fc8a9" stroke-width="2"/><circle cx="32" cy="24" r="5" fill="#d9f2e6" stroke="#7fc8a9" stroke-width="2"/>`,
-    outfit_blue: `<path d="M12 12 L24 18 L36 12 L40 40 L8 40 Z" fill="#2c4f6e"/>`,
-    outfit_red:  `<path d="M12 12 L24 18 L36 12 L40 40 L8 40 Z" fill="#9e2020"/><path d="M20 16 L24 26 L28 16" fill="#f3dfb0"/>`,
-    acc_cap:     `<rect x="12" y="14" width="24" height="12" rx="3" fill="#1a1a1a"/><rect x="4" y="23" width="40" height="4" fill="#1a1a1a"/>`,
-    acc_jade:    `<line x1="8" y1="24" x2="40" y2="24" stroke="#7fc8a9" stroke-width="4"/><circle cx="12" cy="24" r="4" fill="#d9f2e6"/>`,
-    tool_fan:    `<path d="M12 36 Q24 6 38 22 L24 38 Z" fill="#f6efe2" stroke="#8a7456" stroke-width="2"/>`,
-    tool_brush:  `<line x1="16" y1="40" x2="32" y2="10" stroke="#5a3820" stroke-width="4"/><circle cx="33" cy="9" r="4" fill="#111"/>`,
-    shoe_cloth:  `<path d="M8 28 Q16 18 28 24 L40 24 Q42 32 34 32 L8 32 Z" fill="#2c2c2c"/>`
-  };
-  return `<svg viewBox="0 0 48 48" width="44" height="44" style="background:#faf4e8;border-radius:8px;border:1px solid #dfd3c0;">${map[it.id] || ''}</svg>`;
+function getRankLevelByTitle(title) {
+  var t = RANK_TIERS.find(function(r) { return r.title === title; });
+  return t ? t.level : 1;
 }
 
-function openShopModal() {
-  const modalBg = document.getElementById("modalBg");
-  const content = document.getElementById("modalContent");
-  const owned = localAvatar.owned || [];
-  const equipped = localAvatar.equipped || {};
+function buildAvatarSvg(av) {
+  var skin = av.skin || '#f5cfa0';
+  var eq = av.equipped || {};
 
-  content.innerHTML = `<h3 style="margin-bottom:6px;">墨林衣冠鋪（10 種個人造型預覽）</h3>
-    <div class="shop-grid">
-      <div style="text-align:center;background:#faf4e8;border:1px solid var(--border);border-radius:12px;padding:14px;">
-        <div id="shopPreview">${renderAvatarSVG(localAvatar, 120, 145)}</div>
-        <div style="margin-top:8px;font-size:12px;color:var(--ink-light);">點擊右側造型即時試穿</div>
-      </div>
-      <div class="shop-items-wrap">${SHOP_ITEMS.map(it => {
-        const isOwned = owned.includes(it.id);
-        const isEq = equipped[it.cat] === it.id;
-        return `<div class="item-chip ${isOwned?'owned':''} ${isEq?'active':''}" onclick="toggleAvatarItem('${it.id}','${it.cat}')">
-          ${renderItemIconSVG(it)}
-          <strong>${it.name}</strong>
-          <small style="color:var(--ink-light);">${CAT_LABEL[it.cat]}</small>
-          <small style="color:var(--red);font-weight:bold;">${isEq ? '穿戴中' : '點擊試穿'}</small>
-        </div>`;
-      }).join('')}</div>
-    </div>
-    <button class="btn btn-outline" style="margin-top:14px;" onclick="closeShopModal()">關閉</button>`;
-  modalBg.style.display = "flex";
+  var bodyColor = '#d8cfc0';
+  if (eq.outfit === 'outfit_qing') bodyColor = '#3f6f68';
+  if (eq.outfit === 'outfit_hood') bodyColor = '#4a607a';
+  if (eq.outfit === 'outfit_red')  bodyColor = '#8c2f27';
+  if (eq.outfit === 'outfit_gold') bodyColor = '#c6922c';
+
+  var faceRx = (eq.face === 'face_oval') ? 23 : 26;
+  var earSvg = (eq.ear === 'ear_jade')
+    ? '<circle cx="' + (65 - faceRx) + '" cy="58" r="5.5" fill="' + skin + '" stroke="#23201b" stroke-width="1"/><circle cx="' + (65 + faceRx) + '" cy="58" r="5.5" fill="' + skin + '" stroke="#23201b" stroke-width="1"/>'
+    : '<circle cx="' + (65 - faceRx) + '" cy="56" r="3.5" fill="' + skin + '"/><circle cx="' + (65 + faceRx) + '" cy="56" r="3.5" fill="' + skin + '"/>';
+
+  var eyeSvg = '<circle cx="55" cy="54" r="2.6" fill="#23201b"/><circle cx="75" cy="54" r="2.6" fill="#23201b"/>';
+  if (eq.eye === 'eye_calm') eyeSvg = '<path d="M50 54 Q55 50 60 54 M70 54 Q75 50 80 54" stroke="#23201b" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+  if (eq.eye === 'eye_bright') eyeSvg = '<circle cx="55" cy="54" r="3.6" fill="#23201b"/><circle cx="56" cy="53" r="1.2" fill="#fff"/><circle cx="75" cy="54" r="3.6" fill="#23201b"/><circle cx="76" cy="53" r="1.2" fill="#fff"/>';
+
+  var noseSvg = (eq.nose === 'nose_slim') ? '<line x1="65" y1="57" x2="65" y2="63" stroke="#b38760" stroke-width="1.8" stroke-linecap="round"/>' : '';
+  var mouthSvg = (eq.mouth === 'mouth_smile')
+    ? '<path d="M56 68 Q65 77 74 68" fill="none" stroke="#8c2f27" stroke-width="2.3" stroke-linecap="round"/>'
+    : '<path d="M58 68 Q65 74 72 68" fill="none" stroke="#8c2f27" stroke-width="2" stroke-linecap="round"/>';
+
+  var hairSvg = '<path d="M40 52 C40 24, 90 24, 90 52 C90 40, 40 40, 40 52 Z" fill="#2c2623"/>';
+  if (av.body === 'female') hairSvg += '<path d="M36 52 L32 82 L44 76 Z M94 52 L98 82 L86 76 Z" fill="#2c2623"/>';
+  if (eq.hair === 'hair_bun') hairSvg += '<circle cx="65" cy="24" r="10" fill="#2c2623"/><rect x="52" y="22" width="26" height="3" fill="#c6922c"/>';
+  if (eq.hair === 'hair_cat') hairSvg += '<polygon points="44,34 50,14 60,30" fill="#8c2f27"/><polygon points="86,34 80,14 70,30" fill="#8c2f27"/>';
+
+  var headSvg = '';
+  if (eq.head === 'head_hat') headSvg += '<rect x="38" y="26" width="54" height="16" rx="4" fill="#2e5a5c"/><rect x="46" y="18" width="38" height="12" rx="3" fill="#234446"/>';
+  if (eq.head === 'head_crown') headSvg += '<path d="M40 34 L46 14 L56 26 L65 10 L74 26 L84 14 L90 34 Z" fill="#d9a536" stroke="#8c2f27" stroke-width="1.5"/>';
+
+  var toolSvg = '';
+  if (eq.tool === 'tool_fan') toolSvg += '<path d="M92 108 L118 82 A26 26 0 0 1 124 108 Z" fill="#fffdf8" stroke="#8c2f27" stroke-width="1.5"/>';
+  if (eq.tool === 'tool_brush') toolSvg += '<line x1="96" y1="126" x2="116" y2="86" stroke="#5a3e2b" stroke-width="4" stroke-linecap="round"/><ellipse cx="117" cy="82" rx="3.5" ry="7" transform="rotate(25 117 82)" fill="#23201b"/>';
+
+  var shoeSvg = (eq.shoe === 'shoe_cloud')
+    ? '<ellipse cx="48" cy="146" rx="10" ry="4" fill="#23201b"/><ellipse cx="82" cy="146" rx="10" ry="4" fill="#23201b"/>'
+    : '';
+
+  return '<svg viewBox="0 0 130 150" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">'
+    + '<path d="M30 146 L36 96 C36 88, 94 88, 94 96 L100 146 Z" fill="' + bodyColor + '" stroke="#23201b" stroke-width="1.5"/>'
+    + '<path d="M56 90 L65 110 L74 90" fill="none" stroke="#fffdf8" stroke-width="3"/>'
+    + shoeSvg + earSvg
+    + '<ellipse cx="65" cy="56" rx="' + faceRx + '" ry="26" fill="' + skin + '" stroke="#23201b" stroke-width="1.5"/>'
+    + eyeSvg + noseSvg + mouthSvg + hairSvg + headSvg + toolSvg + '</svg>';
 }
 
-function toggleAvatarItem(id, cat) {
-  if (!localAvatar.owned.includes(id)) localAvatar.owned.push(id);
-  localAvatar.equipped[cat] = (localAvatar.equipped[cat] === id) ? '' : id;
-  localStorage.setItem("ink_game_avatar", JSON.stringify(localAvatar));
-  openShopModal();
+function openShopView() {
+  if (!appState.currentEmail) { alert('請先在首頁左上角選取你的學校電郵！'); return; }
+  var st = getMyStat();
+  if (st && st.avatar) {
+    curAvatar = {
+      body: st.avatar.body || 'male',
+      skin: st.avatar.skin || '#f5cfa0',
+      owned: (st.avatar.owned || []).slice(),
+      equipped: Object.assign({ eye: '', nose: '', mouth: '', face: '', ear: '', hair: '', outfit: '', head: '', tool: '', shoe: '' }, st.avatar.equipped || {})
+    };
+  }
+  renderShopUI();
+  showView('shopView');
 }
 
-function closeShopModal() {
-  document.getElementById("modalBg").style.display = "none";
+function setAvatarBase(b) { curAvatar.body = b; renderShopUI(); }
+function setAvatarSkin(s) { curAvatar.skin = s; renderShopUI(); }
+
+function renderShopUI() {
+  var st = getMyStat();
+  var tier = getMyRankTier(st);
+  var avail = st ? (Number(st.availableSilver) || 0) : 0;
+  var earned = st ? (Number(st.totalEarnedAllTime) || 0) : 0;
+  document.getElementById('shopAvatarStage').innerHTML = buildAvatarSvg(curAvatar);
+  document.getElementById('shopRankInfo').textContent = 'Lv.' + tier.level + ' ' + tier.title + '（' + tier.label + '）';
+  document.getElementById('shopTotalEarned').textContent = earned;
+  document.getElementById('shopAvailSilver').textContent = avail;
+  document.getElementById('shopOwnedCount').textContent = curAvatar.owned.length;
+
+  var grid = document.getElementById('shopItemsGrid');
+  grid.innerHTML = '';
+  SHOP_ITEMS.forEach(function(item) {
+    var owned = curAvatar.owned.indexOf(item.id) !== -1;
+    var equipped = curAvatar.equipped[item.cat] === item.id;
+    var finalPrice = Math.round(item.price * tier.discount);
+    var priceHtml = tier.discount < 1
+      ? '<s style="color:var(--muted); font-size:0.8rem;">' + item.price + '</s> <strong style="color:var(--accent);">' + finalPrice + ' 文銀</strong>'
+      : '<strong>' + finalPrice + ' 文銀</strong>';
+
+    var card = document.createElement('div');
+    card.className = 'shop-item' + (equipped ? ' equipped' : (owned ? ' owned' : ''));
+    card.innerHTML = '<div style="font-size:0.75rem; color:var(--muted);">' + item.tag + '</div>'
+      + '<div style="font-weight:bold;">' + item.name + '</div>'
+      + '<div>' + (owned ? '<span style="color:var(--ok); font-size:0.85rem;">已擁有</span>' : priceHtml) + '</div>'
+      + '<button class="pill' + (equipped ? ' active' : '') + '" style="margin-top:auto;">' + (equipped ? '卸下' : (owned ? '穿戴' : '購買')) + '</button>';
+
+    card.querySelector('button').onclick = function() {
+      if (owned) {
+        curAvatar.equipped[item.cat] = equipped ? '' : item.id;
+        renderShopUI();
+      } else {
+        if (avail < finalPrice) { alert('可用文銀不足！（需要 ' + finalPrice + ' 文銀，目前有 ' + avail + ' 文銀）'); return; }
+        if (!confirm('確定花費 ' + finalPrice + ' 文銀購買「' + item.name + '」？')) return;
+        curAvatar.owned.push(item.id);
+        curAvatar.equipped[item.cat] = item.id;
+        saveAvatarChanges(finalPrice);
+      }
+    };
+    grid.appendChild(card);
+  });
+}
+
+function saveAvatarChanges(costAdd) {
+  var stu = appState.students.find(function(s) { return s.email === appState.currentEmail; });
+  fetch(GAS_API_URL, {
+    method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      mode: 'save_avatar',
+      email: appState.currentEmail,
+      chiName: stu ? stu.chiName : appState.currentEmail,
+      body: curAvatar.body,
+      skin: curAvatar.skin,
+      owned: curAvatar.owned,
+      equipped: curAvatar.equipped,
+      costAdd: costAdd || 0
+    })
+  }).then(function(r) { return r.json(); }).then(function(res) {
+    if (res.status === 'success') {
+      appState.leaderboard = res.leaderboard;
+      renderUserStats();
+      renderShopUI();
+      alert(costAdd > 0 ? '🎉 購買成功並已儲存造型！' : '✅ 造型已儲存！');
+    } else { alert('儲存失敗：' + (res.message || '')); }
+  }).catch(function() { alert('連線失敗，請稍後再試。'); });
+}
+
+function openRewardsView() {
+  if (!appState.currentEmail) { alert('請先在首頁左上角選取你的學校電郵！'); return; }
+  var st = getMyStat();
+  var tier = getMyRankTier(st);
+  var avail = st ? (Number(st.availableSilver) || 0) : 0;
+  var earned = st ? (Number(st.totalEarnedAllTime) || 0) : 0;
+  var ownedCount = (st && st.avatar && Array.isArray(st.avatar.owned)) ? st.avatar.owned.length : 0;
+
+  document.getElementById('rwRankTitle').textContent = 'Lv.' + tier.level + ' ' + tier.title;
+  document.getElementById('rwTotalEarned').textContent = earned;
+  document.getElementById('rwOwnedCount').textContent = ownedCount;
+  document.getElementById('rwAvailSilver').textContent = avail;
+
+  var list = document.getElementById('rewardsList');
+  list.innerHTML = '';
+  var rewards = (appState.rewards && appState.rewards.length) ? appState.rewards : [];
+  if (!rewards.length) {
+    list.innerHTML = '<div style="color:var(--muted);">目前尚無可兌換獎品，請確認 Google Sheet「可兌換獎」分頁。</div>';
+  }
+  rewards.forEach(function(rw) {
+    var reqLv = rw.reqLevel || getRankLevelByTitle(rw.minRank || '童生');
+    var reqItems = Number(rw.reqItems) || 0;
+    var unlocked = tier.level >= reqLv && ownedCount >= reqItems;
+    var row = document.createElement('div');
+    row.className = 'reward-card';
+    row.innerHTML = '<div><div style="font-weight:bold; font-size:1.05rem;">' + rw.name + '</div>'
+      + '<div style="font-size:0.85rem; color:var(--muted);">' + (rw.desc ? (rw.desc + '｜') : '') + '要求：' + (rw.minRank || ('Lv.' + reqLv)) + '｜消耗：<strong>' + rw.cost + ' 文銀</strong></div></div>'
+      + '<button class="pill' + (unlocked && avail >= rw.cost ? ' active' : '') + '">' + (unlocked ? (avail >= rw.cost ? '立即兌換' : '文銀不足') : '未達門檻') + '</button>';
+    row.querySelector('button').onclick = function() {
+      if (!unlocked) { alert('尚未符合兌換門檻！'); return; }
+      if (avail < rw.cost) { alert('可用文銀不足！'); return; }
+      if (!confirm('確定花費 ' + rw.cost + ' 文銀兌換「' + rw.name + '」？')) return;
+      var stu = appState.students.find(function(s) { return s.email === appState.currentEmail; });
+      fetch(GAS_API_URL, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          mode: 'redeem_reward',
+          email: appState.currentEmail,
+          chiName: stu ? stu.chiName : appState.currentEmail,
+          rankTitle: 'Lv.' + tier.level + ' ' + tier.title,
+          rewardName: rw.name,
+          cost: rw.cost
+        })
+      }).then(function(r) { return r.json(); }).then(function(res) {
+        if (res.status === 'success') {
+          appState.leaderboard = res.leaderboard;
+          renderUserStats();
+          openRewardsView();
+          alert('🎉 兌換成功！\n獎品：' + rw.name + '\n核銷碼：' + res.redeemCode + '\n請截圖交給老師領取！');
+        } else { alert('兌換失敗：' + res.message); }
+      }).catch(function() { alert('連線失敗。'); });
+    };
+    list.appendChild(row);
+  });
+  showView('rewardsView');
 }

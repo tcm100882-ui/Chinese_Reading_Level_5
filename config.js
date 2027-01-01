@@ -1,99 +1,80 @@
-// ====== 【重要設定區】日後更新網址、商品或關卡設定，只需修改這個檔案 ======
-const QUESTION_API_URL = "https://script.google.com/macros/s/AKfycbwRV7wajuVa24lNmgThZkgD2QlVmyElAS4dhqSL2Qz7NWYvyLmEmmwCgi25A1UmwYRR/exec";
-const SCORE_API_URL = "https://script.google.com/macros/s/AKfycbyRaa-EgT2ejVTAuxGEyVoFsZg7Ly2-lzkF5uKlHSB2CkgK_C0zY0j9FTTduNBBucbL7w/exec";
-const GAS_URL = "https://script.google.com/macros/s/AKfycbx6G-_ssqzHPZEsEYJEQNPX6ttUqbPVdKmdSJkMap_BR_f6I3OqCeAIx_g15MtUVWM3/exec";
+// 後端 Google Apps Script 網址（重新部署後若網址變更，只需改這一行）
+var GAS_API_URL = 'https://script.google.com/macros/s/AKfycbx6G-_ssqzHPZEsEYJEQNPX6ttUqbPVdKmdSJkMap_BR_f6I3OqCeAIx_g15MtUVWM3/exec';
 
-const MAX_LIVES = 5;
+var STANDARD_PASSAGES = [
+  '《六國論》', '《出師表》', '《師說》', '《逍遙遊》',
+  '《魚我所欲也》', '《勸學》', '《詞三首·念奴嬌》', '《詞三首·青玉案》',
+  '《詞三首·聲聲慢》', '《詩三首·山居秋暝》', '《詩三首·登樓》', '《詩三首·月下獨酌》',
+  '《廉頗藺相如列傳》', '《論仁、論孝、論君子》', '《始得西山宴遊記》', '《岳陽樓記》'
+];
 
-const FALLBACK_BANK = {
-  "山居秋暝": [
-    { term: "「山居秋暝」暝", q: "「山居秋暝」中「暝」字的語譯是什麼？", options: ["清晨時候", "正午時候", "深夜時候", "黃昏時候"], ans: 3 },
-    { term: "「空山新雨後」空", q: "「空山新雨後」中「空」字的語譯是什麼？", options: ["空洞無物", "空曠寂靜", "天空", "空虛"], ans: 1 },
-    { term: "「空山新雨後」新", q: "「空山新雨後」中「新」字的語譯是什麼？", options: ["嶄新", "新奇", "剛剛、新近", "重新"], ans: 2 },
-    { term: "「天氣晚來秋」晚", q: "「天氣晚來秋」中「晚」字的語譯是什麼？", options: ["深夜", "遲到", "晚年", "傍晚"], ans: 3 },
-    { term: "「明月松間照」間", q: "「明月松間照」中「間」字的語譯是什麼？", options: ["房間", "之間、當中", "時間", "間隔"], ans: 1 },
-    { term: "「清泉石上流」清", q: "「清泉石上流」中「清」字的語譯是什麼？", options: ["清冷", "清楚", "清靜", "清澈"], ans: 3 },
-    { term: "「竹喧歸浣女」喧", q: "「竹喧歸浣女」中「喧」字的語譯是什麼？", options: ["吵架聲", "喧鬧聲、談笑聲", "哭喊聲", "歌唱聲"], ans: 1 },
-    { term: "「竹喧歸浣女」浣", q: "「竹喧歸浣女」中「浣」字的語譯是什麼？", options: ["編織", "採摘", "烹飪", "洗滌、洗衣"], ans: 3 },
-    { term: "「蓮動下漁舟」下", q: "「蓮動下漁舟」中「下」字的語譯是什麼？", options: ["沉下", "下船", "下面", "順流而下"], ans: 3 },
-    { term: "「隨意春芳歇」歇", q: "「隨意春芳歇」中「歇」字的語譯是什麼？", options: ["休息", "停止", "凋謝、消逝", "呼喊"], ans: 2 }
-  ],
-  "月下獨酌": [
-    { term: "「月下獨酌」酌", q: "「月下獨酌」中「酌」字的語譯是什麼？", options: ["斟酌", "飲酒", "倒水", "品茶"], ans: 1 },
-    { term: "「花間一壺酒」間", q: "「花間一壺酒」中「間」字的語譯是什麼？", options: ["房間", "當中、叢中", "時間", "間隔"], ans: 1 },
-    { term: "「獨酌無相親」親", q: "「獨酌無相親」中「親」字的語譯是什麼？", options: ["親戚", "父母", "親近的人", "親吻"], ans: 2 },
-    { term: "「月既不解飲」既", q: "「月既不解飲」中「既」字的語譯是什麼？", options: ["既然、已經", "即使", "既定", "既而"], ans: 0 },
-    { term: "「月既不解飲」解", q: "「月既不解飲」中「解」字的語譯是什麼？", options: ["解開", "解釋", "懂得、理解", "解除"], ans: 2 },
-    { term: "「影徒隨我身」徒", q: "「影徒隨我身」中「徒」字的語譯是什麼？", options: ["徒弟", "徒步", "徒然、白白地", "叛徒"], ans: 2 },
-    { term: "「暫伴月將影」將", q: "「暫伴月將影」中「將」字的語譯是什麼？", options: ["將要", "將軍", "和、與", "拿著"], ans: 2 },
-    { term: "「行樂須及春」及", q: "「行樂須及春」中「及」字的語譯是什麼？", options: ["及格", "趕上、趁著", "以及", "達到"], ans: 1 },
-    { term: "「我舞影零亂」零", q: "「我舞影零亂」中「零」字的語譯是什麼？", options: ["零碎、散亂", "零星", "零落", "數字零"], ans: 0 },
-    { term: "「相期邈雲漢」漢", q: "「相期邈雲漢」中「漢」字的語譯是什麼？", options: ["男子漢", "漢朝", "銀河", "漢水"], ans: 2 }
-  ]
+// 計分測驗關卡設定（終極比較題：1 題、15 秒、100 分）
+var EXAM_LEVEL_CONFIG = {
+  1: { label: '第1關', count: 5, timePerQ: 25, pointsPerQ: 2,   passScore: 6,   maxPassages: 1 },
+  2: { label: '第2關', count: 5, timePerQ: 20, pointsPerQ: 4,   passScore: 12,  maxPassages: 2 },
+  3: { label: '第3關', count: 5, timePerQ: 18, pointsPerQ: 8,   passScore: 24,  maxPassages: 3 },
+  4: { label: '第4關', count: 3, timePerQ: 15, pointsPerQ: 10,  passScore: 0,   maxPassages: 16 },
+  5: { label: '終極比較題', count: 1, timePerQ: 15, pointsPerQ: 100, passScore: 100, maxPassages: 16 }
 };
 
-// 原有「科舉闖關」設定（滿分 100 分）
-const LEVELS = [
-  { name: "第一關", rank: "童生試", count: 8, time: 25, pass: 4, points: 1,  passTitle: "童生" },
-  { name: "第二關", rank: "秀才試", count: 6, time: 20, pass: 4, points: 3,  passTitle: "秀才" },
-  { name: "第三關", rank: "舉人試", count: 4, time: 18, pass: 3, points: 8,  passTitle: "舉人" },
-  { name: "第四關", rank: "殿試",   count: 2, time: 15, pass: 2, points: 21, passTitle: "狀元" }
+// 小遊戲 5 關統一設定（Level 1-4 必答，Level 5 比較題可選；全對 10 倍大賞）
+var MG_UNIFIED_LEVELS = [
+  { name: 'Level 1', count: 4, points: 1,  time: 25, maxPassages: 1,  diffMin: 1, diffMax: 2, isComp: false, gridSize: 2, pass: 2, passTitle: '童生' },
+  { name: 'Level 2', count: 4, points: 2,  time: 22, maxPassages: 2,  diffMin: 2, diffMax: 3, isComp: false, gridSize: 3, pass: 2, passTitle: '秀才' },
+  { name: 'Level 3', count: 4, points: 3,  time: 19, maxPassages: 3,  diffMin: 3, diffMax: 4, isComp: false, gridSize: 4, pass: 2, passTitle: '舉人' },
+  { name: 'Level 4', count: 4, points: 4,  time: 16, maxPassages: 16, diffMin: 4, diffMax: 5, isComp: false, gridSize: 5, pass: 2, passTitle: '進士' },
+  { name: 'Level 5（比較題）', count: 3, points: 10, time: 20, maxPassages: 16, diffMin: 3, diffMax: 4, isComp: true, gridSize: 3, pass: 2, passTitle: '狀元' }
 ];
 
-// 新模式統一四級設定（滿分 100 分）
-const NEW_MODE_LEVELS = [
-  { name: "第一級", topicCount: 1, count: 8, time: 25, points: 1,  gridSize: 2, passTitle: "童生" },
-  { name: "第二級", topicCount: 2, count: 6, time: 22, points: 3,  gridSize: 3, passTitle: "秀才" },
-  { name: "第三級", topicCount: 4, count: 4, time: 19, points: 8,  gridSize: 4, passTitle: "舉人" },
-  { name: "第四級", topicCount: 6, count: 3, time: 16, points: 14, gridSize: 5, passTitle: "狀元" }
-];
-
-// 「字詞配對」設定（滿分 100 分）
-const MATCH_LEVELS = [
-  { name: "第一關", pairs: 6,  points: 1, passTitle: "配對童生" },
-  { name: "第二關", pairs: 8,  points: 2, passTitle: "配對秀才" },
-  { name: "第三關", pairs: 10, points: 3, passTitle: "配對舉人" },
-  { name: "第四關", pairs: 12, points: 4, passTitle: "配對狀元" }
-];
-
-// 「水墨翻牌」設定（滿分 100 分）
-const FLIP_LEVELS = [
-  { name: "第一關", cards: 6,  pairs: 3, points: 2, passTitle: "記憶童生" },
-  { name: "第二關", cards: 8,  pairs: 4, points: 4, passTitle: "記憶秀才" },
-  { name: "第三關", cards: 10, pairs: 5, points: 6, passTitle: "記憶舉人" },
-  { name: "第四關", cards: 12, pairs: 6, points: 8, passTitle: "記憶狀元" }
-];
-
-const GAME_MODES_META = [
-  { key: "科舉闖關", icon: "📜", title: "科舉闖關" },
-  { key: "字詞配對", icon: "🔗", title: "字詞配對" },
-  { key: "水墨翻牌", icon: "🂠", title: "水墨翻牌" },
-  { key: "限時疾答", icon: "⚡", title: "限時疾答" },
-  { key: "詞海尋蹤", icon: "🔍", title: "詞海尋蹤" },
-  { key: "連擊擂台", icon: "🔥", title: "連擊擂台" },
-  { key: "詩句填空", icon: "✍️", title: "詩句填空" }
-];
-
-// 墨林衣冠鋪：10 種個人造型（全部使用 SVG 渲染）
-const SHOP_ITEMS = [
-  { id:'eye_gentle',   cat:'eye',    name:'溫潤杏眼',   price:30  },
-  { id:'eye_sharp',    cat:'eye',    name:'凌厲劍眉眼', price:50  },
-  { id:'nose_small',   cat:'nose',   name:'秀氣挺鼻',   price:20  },
-  { id:'mouth_smile',  cat:'mouth',  name:'微笑嘴型',   price:20  },
-  { id:'mouth_serene', cat:'mouth',  name:'沉靜嘴型',   price:30  },
-  { id:'hair_bun',     cat:'hair',   name:'書生束髻',   price:60  },
-  { id:'hair_long',    cat:'hair',   name:'飄逸長髮',   price:80  },
-  { id:'face_oval',    cat:'face',   name:'清俊瓜子臉', price:40  },
-  { id:'ear_jade',     cat:'ear',    name:'玉潤耳型',   price:30  },
-  { id:'outfit_blue',  cat:'outfit', name:'青衫學子袍', price:120 },
-  { id:'outfit_red',   cat:'outfit', name:'朱紅狀元服', price:300 },
-  { id:'acc_cap',      cat:'acc',    name:'文士烏紗帽', price:150 },
-  { id:'acc_jade',     cat:'acc',    name:'白玉髮簪',   price:100 },
-  { id:'tool_fan',     cat:'tool',   name:'羽扇',       price:180 },
-  { id:'tool_brush',   cat:'tool',   name:'御賜毛筆',   price:200 },
-  { id:'shoe_cloth',   cat:'shoe',   name:'雲履布鞋',   price:50  }
-];
-const CAT_LABEL = {
-  eye:'眼睛', nose:'鼻子', mouth:'嘴巴', hair:'髮型', face:'面型',
-  ear:'耳型', outfit:'服飾', acc:'頭飾/髮飾', tool:'手持工具', shoe:'鞋款'
+var MG_RULES_HTML = {
+  mg_exam:   '<strong>📜 科舉闖關（選擇題）：</strong>Level 1–4 各 4 題（1/2/3/4 分，難度 1-2 至 4-5），完成後可選答 Level 5 比較題（3 題×10 分），全部答對獲 10 倍終極大賞！',
+  mg_match:  '<strong>🔗 字詞配對（配對題｜每關 5 條生命值）：</strong>左邊「題目」配右邊「正確答案」，依關卡限定篇章數與難度。',
+  mg_flip:   '<strong>🂠 水墨翻牌（記憶配對｜每關 5 條生命值）：</strong>3D 翻開水墨牌配對，配錯扣除 1 條生命值。',
+  mg_speed:  '<strong>⚡ 限時疾答（是非判斷）：</strong>限時遞減（25→22→19→16 秒），每關最少答對一半才能晉級。',
+  mg_grid:   '<strong>🔍 詞海尋蹤（挑錯字｜每關 5 條生命值）：</strong>從 2×2 至 5×5 網格找出唯一配對錯誤的一格（全級維持 25 秒/題）。',
+  mg_streak: '<strong>🔥 連擊擂台（選擇題）：</strong>即時統計最高連勝紀錄，每關最少答對一半才能晉級。',
+  mg_cloze:  '<strong>✍️ 詩句填空（點選歸位｜僅限原文背誦）：</strong>僅從「原文背誦」題型抽題，點選正確選項即時填入空白格。'
 };
+
+var MG_GAME_TITLES = {
+  mg_exam:   '📜 科舉闖關',
+  mg_match:  '🔗 字詞配對',
+  mg_flip:   '🂠 水墨翻牌',
+  mg_speed:  '⚡ 限時疾答',
+  mg_grid:   '🔍 詞海尋蹤',
+  mg_streak: '🔥 連擊擂台',
+  mg_cloze:  '✍️ 詩句填空'
+};
+
+// 8 階功名（童生 → 狀元）
+var RANK_TIERS = [
+  { level: 1, title: '童生', minScore: 0,    minItems: 0,  discount: 1.00, label: '原價' },
+  { level: 2, title: '秀才', minScore: 100,  minItems: 0,  discount: 0.95, label: '95 折' },
+  { level: 3, title: '舉人', minScore: 500,  minItems: 1,  discount: 0.90, label: '9 折' },
+  { level: 4, title: '貢士', minScore: 1000, minItems: 2,  discount: 0.88, label: '88 折' },
+  { level: 5, title: '進士', minScore: 2000, minItems: 4,  discount: 0.85, label: '85 折' },
+  { level: 6, title: '探花', minScore: 3000, minItems: 6,  discount: 0.82, label: '82 折' },
+  { level: 7, title: '榜眼', minScore: 4000, minItems: 8,  discount: 0.80, label: '8 折' },
+  { level: 8, title: '狀元', minScore: 5000, minItems: 10, discount: 0.75, label: '75 折' }
+];
+
+// 10 大個人造型部位商店
+var SHOP_ITEMS = [
+  { id: 'eye_calm',     cat: 'eye',    name: '丹鳳眼',     price: 40,  tag: '眼睛款式' },
+  { id: 'eye_bright',   cat: 'eye',    name: '明眸亮眼',   price: 60,  tag: '眼睛款式' },
+  { id: 'nose_slim',    cat: 'nose',   name: '秀氣直鼻',   price: 40,  tag: '鼻款式' },
+  { id: 'mouth_smile',  cat: 'mouth',  name: '微笑唇',     price: 40,  tag: '嘴巴款式' },
+  { id: 'face_oval',    cat: 'face',   name: '清秀瓜子臉', price: 60,  tag: '面型' },
+  { id: 'ear_jade',     cat: 'ear',    name: '垂珠福耳',   price: 50,  tag: '耳型' },
+  { id: 'hair_bun',     cat: 'hair',   name: '書生束髮',   price: 60,  tag: '髮型' },
+  { id: 'hair_cat',     cat: 'hair',   name: '貓耳髮箍',   price: 100, tag: '髮型' },
+  { id: 'outfit_qing',  cat: 'outfit', name: '竹林青衫',   price: 80,  tag: '服式' },
+  { id: 'outfit_hood',  cat: 'outfit', name: '學院衛衣',   price: 120, tag: '服式' },
+  { id: 'outfit_red',   cat: 'outfit', name: '緋紅舉人袍', price: 240, tag: '服式' },
+  { id: 'outfit_gold',  cat: 'outfit', name: '金絲狀元袍', price: 500, tag: '服式' },
+  { id: 'head_hat',     cat: 'head',   name: '儒生方巾',   price: 150, tag: '髮飾／頭飾' },
+  { id: 'head_crown',   cat: 'head',   name: '狀元金冠',   price: 400, tag: '髮飾／頭飾' },
+  { id: 'tool_fan',     cat: 'tool',   name: '羽扇',       price: 90,  tag: '所持工具' },
+  { id: 'tool_brush',   cat: 'tool',   name: '狼毫毛筆',   price: 90,  tag: '所持工具' },
+  { id: 'shoe_cloud',   cat: 'shoe',   name: '祥雲皂靴',   price: 70,  tag: '鞋款' }
+];

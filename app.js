@@ -1,271 +1,433 @@
-// ====== 主控台、資料同步、排行榜與結算 ======
-let hasUploaded = false;
-let isUploading = false;
+var appState = {
+  students: [],
+  questions: [],
+  rewards: [],
+  leaderboard: { allStats: [], dailyTop3: [], examTop3: [], minigameBest: {} },
+  currentEmail: '',
+  quiz: {
+    mode: 'daily', level: 1, levelLabel: '', passage: '綜合題目',
+    list: [], index: 0, score: 0, totalExamScore: 0,
+    betAmount: 0, highestLevel: '第1關', allCorrect: true,
+    timerId: null, timeLeft: 0, answered: false
+  }
+};
+var sessionQStats = [];
 
-function renderStudentDropdown(isError = false) {
-  const wrap = document.getElementById("studentDropdownWrap");
-  const loadingWrap = document.getElementById("studentLoadingWrap");
-  const loadingText = document.getElementById("studentLoadingText");
-  const spinner = document.getElementById("studentSpinner");
-  const sel = document.getElementById("studentSelect");
-  if (studentList && studentList.length > 0) {
-    sel.innerHTML = `<option value="">-- 請選擇你的學校電郵 --</option>`;
-    studentList.forEach((s, idx) => {
-      const opt = document.createElement("option");
-      opt.value = idx;
-      opt.textContent = `${s.email} (${s.className}-${s.studentId} ${s.studentName})`;
-      sel.appendChild(opt);
+try { appState.currentEmail = localStorage.getItem('dse_student_email') || ''; } catch (e) {}
+
+function shuffle(arr) {
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function getAnsText(q) {
+  var idx = ['A', 'B', 'C', 'D'].indexOf(String(q.answer || 'A').toUpperCase());
+  return (q.options && q.options[idx]) ? q.options[idx] : (q.options ? q.options[0] : '');
+}
+function getWrongTexts(q) {
+  var ansIdx = ['A', 'B', 'C', 'D'].indexOf(String(q.answer || 'A').toUpperCase());
+  return (q.options || []).filter(function(_, i) { return i !== ansIdx; });
+}
+function showView(id) {
+  ['homeView', 'examSetupView', 'gameSetupView', 'quizView',
+   'mgChoiceView', 'mgMatchView', 'mgFlipView', 'mgSpeedView',
+   'mgGridView', 'mgClozeView', 'mgStageView', 'shopView', 'rewardsView'].forEach(function(v) {
+    document.getElementById(v).classList.toggle('hidden', v !== id);
+  });
+}
+function stopAllTimers() {
+  clearInterval(appState.quiz.timerId);
+  if (typeof mg !== 'undefined') {
+    clearInterval(mg.timer);
+    if (mg.flip) clearTimeout(mg.flip.mismatchTimer);
+  }
+}
+function mgQuit() { stopAllTimers(); showView('homeView'); }
+
+function getMyStat() {
+  return (appState.leaderboard.allStats || []).find(function(s) { return s.email === appState.currentEmail; }) || null;
+}
+function getMyAvailableSilver() {
+  var stat = getMyStat();
+  return stat ? Math.max(0, Number(stat.availableSilver) || 0) : 0;
+}
+
+function matchPassage(qPassage, target) {
+  if (target === '綜合題目') return true;
+  var safeP = String(qPassage || '');
+  var clean = target.replace(/[《》·]/g, '').replace(/詩三首|詞三首/g, '');
+  return safeP.indexOf(target) !== -1 || (clean.length >= 2 && safeP.indexOf(clean) !== -1);
+}
+
+function isComparisonQuestion(q) {
+  if (q.isComparison === true || String(q.isComparison).toLowerCase() === 'true') return true;
+  var p = String(q.passage || ''), text = String(q.question || ''), type = String(q.type || '');
+  if (/比較|異同/.test(type)) return true;
+  if (/、/.test(p) || (p.match(/《/g) || []).length >= 2) return true;
+  if (/兩文|兩篇|比較.*異同|綜合兩/.test(text)) return true;
+  return false;
+}
+
+function bindEvents() {
+  document.getElementById('studentSelect').addEventListener('change', function(e) {
+    appState.currentEmail = e.target.value;
+    try { localStorage.setItem('dse_student_email', appState.currentEmail); } catch (err) {}
+    renderUserStats();
+  });
+  document.getElementById('btnOpenGame').addEventListener('click', function() { showView('gameSetupView'); });
+  document.getElementById('btnOpenShop').addEventListener('click', openShopView);
+  document.getElementById('btnOpenRewards').addEventListener('click', openRewardsView);
+  document.getElementById('btnStartDaily').addEventListener('click', startDailyQuiz);
+  document.getElementById('btnOpenExam').addEventListener('click', openExamSetup);
+  document.getElementById('btnStartExam').addEventListener('click', function() {
+    var passage = document.getElementById('examPassageSelect').value;
+    var avail = getMyAvailableSilver();
+    var rawBet = Number(document.getElementById('examBetInput').value) || 0;
+    if (rawBet < 0) rawBet = 0;
+    if (rawBet > avail) { alert('押注分數不能超過你目前的可用文銀（' + avail + ' 分）！'); return; }
+    sessionQStats = [];
+    appState.quiz.betAmount = Math.floor(rawBet);
+    appState.quiz.totalExamScore = 0;
+    appState.quiz.allCorrect = true;
+    appState.quiz.highestLevel = '第1關';
+    startExamLevel(1, passage);
+  });
+  document.getElementById('btnExamBack').addEventListener('click', function() { showView('homeView'); });
+  document.getElementById('btnGameBack').addEventListener('click', function() { showView('homeView'); });
+  document.getElementById('btnStartGame').addEventListener('click', startMiniGame);
+  document.getElementById('btnPassageAll').addEventListener('click', function() { toggleAllPills('passagePills', true); });
+  document.getElementById('btnPassageClear').addEventListener('click', function() { toggleAllPills('passagePills', false); });
+  document.getElementById('btnTypeAll').addEventListener('click', function() { toggleAllPills('typePills', true); });
+  document.getElementById('btnTypeClear').addEventListener('click', function() { toggleAllPills('typePills', false); });
+  document.getElementById('nextBtn').addEventListener('click', nextQuestion);
+  document.getElementById('btnQuitQuiz').addEventListener('click', function() { stopAllTimers(); showView('homeView'); });
+
+  document.querySelectorAll('#modeGrid .mode-card').forEach(function(card) {
+    card.addEventListener('click', function() {
+      selectedMgMode = card.getAttribute('data-mode');
+      document.querySelectorAll('#modeGrid .mode-card').forEach(function(c) { c.classList.remove('active'); });
+      card.classList.add('active');
+      document.getElementById('mgRulesBox').innerHTML = MG_RULES_HTML[selectedMgMode] || '';
     });
-    wrap.style.display = "block"; loadingWrap.style.display = "none";
+  });
+  document.getElementById('mgRulesBox').innerHTML = MG_RULES_HTML[selectedMgMode];
+  var randBtn = document.getElementById('btnRandomGame');
+  if (randBtn) randBtn.addEventListener('click', randomizeMiniGameSetup);
+}
+
+function populateStandardPassages() {
+  var dailySel = document.getElementById('dailyPassageSelect');
+  var examSel = document.getElementById('examPassageSelect');
+  dailySel.innerHTML = '<option value="綜合題目">綜合題目 (Default)</option>';
+  examSel.innerHTML = '<option value="綜合題目">綜合題目</option>';
+  var pWrap = document.getElementById('passagePills');
+  pWrap.innerHTML = '';
+
+  STANDARD_PASSAGES.forEach(function(p) {
+    var o1 = document.createElement('option'); o1.value = p; o1.textContent = p; dailySel.appendChild(o1);
+    var o2 = document.createElement('option'); o2.value = p; o2.textContent = p; examSel.appendChild(o2);
+    var btn = document.createElement('button');
+    btn.className = 'pill active'; btn.textContent = p;
+    btn.addEventListener('click', function() { btn.classList.toggle('active'); });
+    pWrap.appendChild(btn);
+  });
+}
+
+function toggleAllPills(containerId, active) {
+  document.querySelectorAll('#' + containerId + ' .pill').forEach(function(p) { p.classList.toggle('active', active); });
+}
+
+function syncWithGoogleSheet() {
+  var statusEl = document.getElementById('syncStatus');
+  statusEl.textContent = '正在從 Google Sheet 同步最新資料...';
+  fetch(GAS_API_URL, { method: 'GET', cache: 'no-store' })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+      if (data.status === 'success') {
+        appState.students = data.students || [];
+        appState.questions = data.questions || [];
+        appState.rewards = data.rewards || [];
+        appState.leaderboard = data.leaderboard || { allStats: [], dailyTop3: [], examTop3: [] };
+        populateStudentsAndTypes();
+        renderLeaderboardAndMarquee();
+        renderUserStats();
+        statusEl.textContent = '同步完成：' + new Date().toLocaleTimeString('zh-HK');
+      } else {
+        statusEl.textContent = '同步失敗：' + (data.message || '未知錯誤');
+      }
+    })
+    .catch(function(err) { statusEl.textContent = '無法連線至 Google Sheet API（' + err.message + '）'; });
+}
+
+function populateStudentsAndTypes() {
+  var stuSel = document.getElementById('studentSelect');
+  stuSel.innerHTML = '<option value="">-- 請選取你的學校電郵 --</option>';
+  appState.students.forEach(function(s) {
+    var opt = document.createElement('option');
+    opt.value = s.email; opt.textContent = s.chiName + ' (' + s.className + ') - ' + s.email;
+    if (s.email === appState.currentEmail) opt.selected = true;
+    stuSel.appendChild(opt);
+  });
+
+  var typeList = [];
+  appState.questions.forEach(function(q) {
+    if (q.type && !/raw[_\s]*data/i.test(q.type) && typeList.indexOf(q.type) === -1) typeList.push(q.type);
+  });
+  var tWrap = document.getElementById('typePills');
+  tWrap.innerHTML = '';
+  typeList.forEach(function(t) {
+    var btn = document.createElement('button');
+    btn.className = 'pill active'; btn.textContent = t;
+    btn.addEventListener('click', function() { btn.classList.toggle('active'); });
+    tWrap.appendChild(btn);
+  });
+}
+
+function renderUserStats() {
+  var stat = getMyStat();
+  document.getElementById('streakDays').textContent = stat ? stat.streakDays : 0;
+  document.getElementById('myLoginScore').textContent = stat ? stat.dailyLoginScore : 0;
+  document.getElementById('myDailyScore').textContent = stat ? stat.dailyQuizScore : 0;
+  document.getElementById('myExamScore').textContent = stat ? stat.examScore : 0;
+  var lmEl = document.getElementById('lbMonthTag');
+  if (lmEl && appState.leaderboard.month) lmEl.textContent = '（' + appState.leaderboard.month + '・每月 1 日重置）';
+  if (stat && stat.avatar) curAvatar = stat.avatar;
+  var tier = getMyRankTier(stat);
+  var avEl = document.getElementById('homeAvatarMini');
+  var rbEl = document.getElementById('homeRankBadge');
+  var silEl = document.getElementById('homeAvailSilver');
+  if (avEl) avEl.innerHTML = buildAvatarSvg(curAvatar);
+  if (rbEl) rbEl.textContent = 'Lv.' + tier.level + ' ' + tier.title;
+  if (silEl) silEl.textContent = stat ? (stat.availableSilver || 0) : 0;
+}
+
+function renderLeaderboardAndMarquee() {
+  var dTop3 = appState.leaderboard.dailyTop3 || [];
+  var eTop3 = appState.leaderboard.examTop3 || [];
+  document.getElementById('dailyLbList').innerHTML = [0,1,2].map(function(i) {
+    var it = dTop3[i]; return '<li><span>' + (i+1) + '. ' + (it ? it.chiName : '—') + '</span><strong>' + (it ? it.dailyTotal : '') + '</strong></li>';
+  }).join('');
+  document.getElementById('examLbList').innerHTML = [0,1,2].map(function(i) {
+    var it = eTop3[i]; return '<li><span>' + (i+1) + '. ' + (it ? it.chiName : '—') + '</span><strong>' + (it ? it.examScore : '') + '</strong></li>';
+  }).join('');
+  var dT = dTop3[0] ? (dTop3[0].chiName + ' (' + dTop3[0].dailyTotal + '分)') : '從缺';
+  var eT = eTop3[0] ? (eTop3[0].chiName + ' (' + eTop3[0].examScore + '分)') : '從缺';
+  document.getElementById('marqueeText').textContent = '🏆 每日快測榜首 Top 1：' + dT + ' ｜ 👑 計分測驗榜首 Top 1：' + eT + ' ｜ 連續參加每日快測最高享 31 倍加乘！';
+
+  var mgBest = appState.leaderboard.minigameBest || {};
+  var mgGrid = document.getElementById('mgLbGrid');
+  if (mgGrid) {
+    mgGrid.innerHTML = Object.keys(MG_GAME_TITLES).map(function(code) {
+      var item = mgBest[code];
+      return '<div style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:4px;">'
+        + '<div style="font-size:0.9rem; font-weight:bold;">' + MG_GAME_TITLES[code] + '</div>'
+        + '<div style="display:flex; justify-content:space-between; font-size:0.85rem; color:var(--muted);">'
+        + '<span>' + (item ? item.chiName : '從缺') + '</span><strong style="color:var(--accent);">' + (item ? (item.score + ' 分') : '—') + '</strong>'
+        + '</div></div>';
+    }).join('');
+  }
+}
+
+function openExamSetup() {
+  if (!appState.currentEmail) { alert('請先在首頁左上角選取你的學校電郵！'); return; }
+  var avail = getMyAvailableSilver();
+  document.getElementById('examAvailScore').textContent = avail;
+  var betEl = document.getElementById('examBetInput');
+  betEl.max = avail; betEl.value = 0;
+  showView('examSetupView');
+}
+
+function startDailyQuiz() {
+  if (!appState.currentEmail) { alert('請先在首頁左上角選取你的學校電郵！'); return; }
+  var st = getMyStat();
+  if (st && st.dailyDoneToday) {
+    alert('你今天已經完成過「每日快測」囉！明天再來繼續累積連續天數吧。');
+    return;
+  }
+  sessionQStats = [];
+  var passage = document.getElementById('dailyPassageSelect').value;
+  var pool = appState.questions.filter(function(q) { return matchPassage(q.passage, passage); });
+  if (!pool.length) pool = appState.questions.slice();
+  if (!pool.length) { alert('題目庫暫時沒有題目。'); return; }
+  pool = shuffle(pool);
+  appState.quiz = {
+    mode: 'daily', level: 0, levelLabel: '', passage: passage,
+    list: pool.slice(0, Math.min(5, pool.length)), index: 0, score: 0,
+    totalExamScore: 0, betAmount: 0, highestLevel: '', allCorrect: true,
+    timerId: null, timeLeft: 0, answered: false
+  };
+  document.getElementById('quizModeTitle').textContent = '每日快測（5 題｜每題 1 分，結算乘以連續天數與篇章倍率）';
+  document.getElementById('quizScoreTag').textContent = '答對：0';
+  document.getElementById('quizTimer').classList.add('hidden');
+  showView('quizView'); renderQuestion();
+}
+
+function startExamLevel(level, passage) {
+  var cfg = EXAM_LEVEL_CONFIG[level];
+  var targetPassages = (passage === '綜合題目') ? STANDARD_PASSAGES.slice() : [passage];
+  if (cfg.maxPassages < 16 && targetPassages.length > cfg.maxPassages) {
+    targetPassages = shuffle(targetPassages).slice(0, cfg.maxPassages);
+  }
+  var pool = appState.questions.filter(function(q) {
+    var compOk = (level === 5) ? isComparisonQuestion(q) : !isComparisonQuestion(q);
+    return compOk && targetPassages.some(function(p) { return matchPassage(q.passage, p); });
+  });
+  if (!pool.length) pool = appState.questions.filter(function(q) { return level === 5 ? isComparisonQuestion(q) : !isComparisonQuestion(q); });
+  if (!pool.length) pool = appState.questions.slice();
+  pool = shuffle(pool);
+  appState.quiz.mode = 'exam'; appState.quiz.level = level; appState.quiz.levelLabel = cfg.label; appState.quiz.highestLevel = cfg.label;
+  appState.quiz.passage = passage; appState.quiz.list = pool.slice(0, Math.min(cfg.count, pool.length)); appState.quiz.index = 0; appState.quiz.score = 0;
+  document.getElementById('quizModeTitle').textContent = '計分測驗 - ' + cfg.label + '（每題 ' + cfg.pointsPerQ + ' 分）';
+  document.getElementById('quizScoreTag').textContent = '累積總分：' + appState.quiz.totalExamScore;
+  document.getElementById('quizTimer').classList.remove('hidden');
+  showView('quizView'); renderQuestion();
+}
+
+function renderQuestion() {
+  clearInterval(appState.quiz.timerId);
+  appState.quiz.answered = false;
+  var q = appState.quiz.list[appState.quiz.index];
+  document.getElementById('quizProgress').textContent = (appState.quiz.index + 1) + ' / ' + appState.quiz.list.length;
+  document.getElementById('quizPassageTag').textContent = '【' + q.passage + '】' + q.type + ' (Lv.' + q.difficulty + ')';
+  document.getElementById('quizQuestionText').textContent = q.question;
+  document.getElementById('quizFeedback').textContent = '';
+  document.getElementById('nextBtn').classList.add('hidden');
+  var optsDiv = document.getElementById('quizOptions'); optsDiv.innerHTML = '';
+  var letters = ['A', 'B', 'C', 'D'];
+  (q.options || []).forEach(function(optText, i) {
+    var btn = document.createElement('button'); btn.className = 'opt-btn'; btn.textContent = letters[i] + '. ' + optText;
+    btn.addEventListener('click', function() { selectAnswer(letters[i], btn, q); });
+    optsDiv.appendChild(btn);
+  });
+  if (appState.quiz.mode === 'exam') {
+    var cfg = EXAM_LEVEL_CONFIG[appState.quiz.level];
+    appState.quiz.timeLeft = cfg.timePerQ;
+    var tEl = document.getElementById('quizTimer'); tEl.classList.remove('hidden', 'urgent'); tEl.textContent = '剩餘：' + appState.quiz.timeLeft + ' 秒';
+    appState.quiz.timerId = setInterval(function() {
+      appState.quiz.timeLeft--; tEl.textContent = '剩餘：' + appState.quiz.timeLeft + ' 秒';
+      if (appState.quiz.timeLeft <= 5) tEl.classList.add('urgent');
+      if (appState.quiz.timeLeft <= 0) {
+        clearInterval(appState.quiz.timerId);
+        if (!appState.quiz.answered) {
+          appState.quiz.answered = true; appState.quiz.allCorrect = false;
+          sessionQStats.push({ sheetName: q.sheetName || '', rowIndex: q.rowIndex || 0, correct: false });
+          document.querySelectorAll('#quizOptions .opt-btn').forEach(function(b) { b.disabled = true; });
+          document.getElementById('quizFeedback').textContent = '⏰ 時間到！正確答案是 ' + q.answer + '。';
+          document.getElementById('nextBtn').classList.remove('hidden');
+        }
+      }
+    }, 1000);
+  }
+}
+
+function selectAnswer(choice, btn, q) {
+  if (appState.quiz.answered) return;
+  appState.quiz.answered = true; clearInterval(appState.quiz.timerId);
+  document.querySelectorAll('#quizOptions .opt-btn').forEach(function(b) { b.disabled = true; });
+  var isOk = (choice === q.answer);
+  sessionQStats.push({ sheetName: q.sheetName || '', rowIndex: q.rowIndex || 0, correct: isOk });
+  if (isOk) {
+    btn.classList.add('correct');
+    var perQ = appState.quiz.mode === 'daily' ? 1 : EXAM_LEVEL_CONFIG[appState.quiz.level].pointsPerQ;
+    if (appState.quiz.mode === 'exam') appState.quiz.totalExamScore += perQ;
+    appState.quiz.score += perQ;
+    document.getElementById('quizScoreTag').textContent = appState.quiz.mode === 'exam' ? ('累積總分：' + appState.quiz.totalExamScore) : ('答對：' + appState.quiz.score);
+    document.getElementById('quizFeedback').textContent = '✅ 答對了！+' + perQ + ' 分';
   } else {
-    wrap.style.display = "none"; loadingWrap.style.display = "flex";
-    if (isError) { spinner.style.display = "none"; loadingText.textContent = "⚠️ 無法載入學生名單，請點擊下方按鈕重試。"; }
-    else { spinner.style.display = "block"; loadingText.textContent = "正在載入學生資料與名單，請稍候..."; }
+    btn.classList.add('wrong'); appState.quiz.allCorrect = false;
+    document.getElementById('quizFeedback').textContent = '❌ 正確答案是 ' + q.answer + '。';
+  }
+  document.getElementById('nextBtn').classList.remove('hidden');
+}
+
+function calcBetDelta(bet, reachedLevel, allCorrect) {
+  if (bet <= 0) return 0;
+  if (allCorrect && reachedLevel >= 5) return Math.round(bet * 10);
+  if (reachedLevel >= 5) return Math.round(bet * 2);
+  if (reachedLevel === 4) return Math.round(bet * 1.5);
+  if (reachedLevel === 3) return Math.round(bet * 1);
+  if (reachedLevel === 2) return -Math.round(bet * 0.5);
+  return -bet;
+}
+
+function nextQuestion() {
+  appState.quiz.index++;
+  if (appState.quiz.index < appState.quiz.list.length) { renderQuestion(); return; }
+  clearInterval(appState.quiz.timerId);
+  if (appState.quiz.mode === 'daily') {
+    var passageMult = (appState.quiz.passage === '綜合題目') ? 16 : 1;
+    submitScoreToSheet('daily', appState.quiz.score, appState.quiz.passage, '', passageMult);
+    return;
+  }
+
+  var lv = appState.quiz.level, cfg = EXAM_LEVEL_CONFIG[lv], bet = Number(appState.quiz.betAmount) || 0;
+  if (lv <= 3) {
+    if (appState.quiz.score >= cfg.passScore) {
+      alert('🎉 恭喜通過' + cfg.label + '！\n本關得分：' + appState.quiz.score + '\n累積總分：' + appState.quiz.totalExamScore + '\n即將進入第 ' + (lv + 1) + ' 關！');
+      startExamLevel(lv + 1, appState.quiz.passage);
+    } else {
+      var bDelta = calcBetDelta(bet, lv, false);
+      var finalScore = appState.quiz.totalExamScore + bDelta;
+      alert('止步於' + cfg.label + '。\n答題得分：' + appState.quiz.totalExamScore + (bet > 0 ? ('\n🎲 押注結算：' + (bDelta >= 0 ? '+' : '') + bDelta) : '') + '\n最終結算：' + finalScore + ' 分');
+      submitScoreToSheet('exam', finalScore, appState.quiz.passage, appState.quiz.highestLevel);
+    }
+  } else if (lv === 4) {
+    if (appState.quiz.totalExamScore >= 80 && confirm('🏆 恭喜完成第 4 關！總分達到 ' + appState.quiz.totalExamScore + ' 分！\n是否立即進入「終極比較題（1 題 15 秒・100 分）」？')) {
+      startExamLevel(5, appState.quiz.passage);
+    } else {
+      var bDelta4 = calcBetDelta(bet, 4, false);
+      var finalScore4 = appState.quiz.totalExamScore + bDelta4;
+      alert('已完成全部 4 關！\n最終結算：' + finalScore4 + ' 分');
+      submitScoreToSheet('exam', finalScore4, appState.quiz.passage, '第4關');
+    }
+  } else {
+    var bDelta5 = calcBetDelta(bet, 5, appState.quiz.allCorrect);
+    var finalScore5 = appState.quiz.totalExamScore + bDelta5;
+    alert('🎉 終極比較題完成！\n答題得分：' + appState.quiz.totalExamScore + (bet > 0 ? ('\n🎲 押注結算：' + (bDelta5 >= 0 ? '+' : '') + bDelta5) : '') + '\n最終結算：' + finalScore5 + ' 分');
+    submitScoreToSheet('exam', finalScore5, appState.quiz.passage, '終極比較題');
   }
 }
 
-function onSelectStudent() {
-  const idx = document.getElementById("studentSelect").value;
-  const preview = document.getElementById("studentPreview");
-  if (idx === "" || !studentList[idx]) { preview.style.display = "none"; return; }
-  const s = studentList[idx];
-  document.getElementById("studentEmail").value = s.email;
-  document.getElementById("className").value = s.className;
-  document.getElementById("studentId").value = s.studentId;
-  document.getElementById("studentName").value = s.studentName;
-  preview.textContent = `✅ 已自動帶入：${s.className} (${s.studentId}) ${s.studentName}`;
-  preview.style.display = "block";
-}
-
-function loadSavedUser() {
-  try {
-    const raw = localStorage.getItem("ink_game_user");
-    if (!raw) return;
-    const u = JSON.parse(raw);
-    if (u && u.email && u.studentName) {
-      document.getElementById("studentEmail").value = u.email;
-      document.getElementById("className").value = u.className;
-      document.getElementById("studentId").value = u.studentId;
-      document.getElementById("studentName").value = u.studentName;
-      document.getElementById("savedUserLabel").textContent = `${u.className} (${u.studentId}) ${u.studentName}`;
-      document.getElementById("savedUserEmail").textContent = u.email;
-      document.getElementById("savedUserCard").style.display = "flex";
-      document.getElementById("loginForm").style.display = "none";
-    }
-  } catch (e) {}
-}
-
-function logoutUser() {
-  localStorage.removeItem("ink_game_user");
-  document.getElementById("savedUserCard").style.display = "none";
-  document.getElementById("loginForm").style.display = "block";
-  document.getElementById("studentPreview").style.display = "none";
-  document.getElementById("studentSelect").value = "";
-}
-
-function renderTopicGrid() {
-  const grid = document.getElementById("topicGrid"); grid.innerHTML = "";
-  Object.keys(questionBank).forEach(t => {
-    const label = document.createElement("label"); label.className = "topic-chip selected";
-    const displayTitle = t.includes("《") ? t : `《${t}》`;
-    label.innerHTML = `<input type="checkbox" value="${t}" checked> <span>${displayTitle} (${questionBank[t].length})</span>`;
-    const cb = label.querySelector("input");
-    cb.addEventListener("change", () => label.classList.toggle("selected", cb.checked));
-    grid.appendChild(label);
-  });
-}
-
-function toggleAllTopics(checked) {
-  document.querySelectorAll("#topicGrid .topic-chip").forEach(chip => {
-    const cb = chip.querySelector("input"); cb.checked = checked; chip.classList.toggle("selected", checked);
-  });
-}
-
-function selectMode(mode) {
-  selectedMode = mode;
-  document.querySelectorAll(".mode-card").forEach(c => c.classList.toggle("active", c.dataset.mode === mode));
-  const rules = document.getElementById("modeRules");
-  const descMap = {
-    exam:   `<strong>📜 科舉闖關（選擇題｜滿分 100 分）</strong>：4 關遞減秒數（25→15 秒）`,
-    match:  `<strong>🔗 字詞配對（滿分 100 分）</strong>：每關 5 條生命值防亂猜`,
-    flip:   `<strong>🂠 水墨翻牌（記憶配對｜滿分 100 分）</strong>：6～12 張牌，配錯 20 秒自動蓋回`,
-    speed:  `<strong>⚡ 限時疾答（是非判斷｜滿分 100 分）</strong>：依等級抽取 1→2→4→6 篇`,
-    grid:   `<strong>🔍 詞海尋蹤（挑錯字｜滿分 100 分）</strong>：2×2 至 5×5，固定 25 秒/題`,
-    streak: `<strong>🔥 連擊擂台（選擇題｜滿分 100 分）</strong>：挑戰最高連勝紀錄`,
-    cloze:  `<strong>✍️ 詩句填空（原文背默｜滿分 100 分）</strong>：讀取專屬背默題庫`
+function submitScoreToSheet(mode, score, passage, levelLabel, passageMult) {
+  var stu = appState.students.find(function(s) { return s.email === appState.currentEmail; });
+  document.getElementById('quizFeedback').textContent = '正在將成績同步至 Google Sheet...';
+  var payload = {
+    email: appState.currentEmail,
+    chiName: stu ? stu.chiName : appState.currentEmail,
+    mode: mode,
+    passage: passage,
+    level: levelLabel,
+    questionStats: sessionQStats
   };
-  rules.innerHTML = descMap[mode] || "";
-}
-
-async function loadQuestionsFromSheet() {
-  const statusEl = document.getElementById("loadStatus");
-  statusEl.textContent = "⏳ 正在從 Google Sheet 讀取題庫與學生名單...";
-  try {
-    const [qRes, sRes] = await Promise.all([
-      fetch(QUESTION_API_URL),
-      fetch(SCORE_API_URL + "?action=students")
-    ]);
-    const data = await qRes.json();
-    const sData = await sRes.json();
-    if (data.status === "ok" && data.bank && Object.keys(data.bank).length > 0) {
-      questionBank = data.bank;
-      clozeBank = (data.clozeBank && typeof data.clozeBank === "object") ? data.clozeBank : {};
-      studentList = (sData && sData.status === "ok" && Array.isArray(sData.students)) ? sData.students : (Array.isArray(data.students) ? data.students : []);
-      renderTopicGrid(); renderStudentDropdown();
-      const count = Object.values(questionBank).reduce((s, arr) => s + arr.length, 0);
-      statusEl.textContent = `✅ 已同步雲端題庫：共 ${Object.keys(questionBank).length} 個篇章，${count} 題`;
-    } else throw new Error("回傳格式無效");
-  } catch (e) {
-    questionBank = FALLBACK_BANK; studentList = [];
-    renderTopicGrid(); renderStudentDropdown(true);
-    statusEl.textContent = "⚠️ 雲端題庫讀取失敗，暫用內建示範題庫。";
+  if (mode === 'daily') {
+    payload.baseScore = score;
+    payload.passageMult = passageMult || 1;
+  } else {
+    payload.score = score;
   }
+  fetch(GAS_API_URL, {
+    method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(res) {
+    sessionQStats = [];
+    if (res.status === 'success') {
+      appState.leaderboard = res.leaderboard;
+      renderLeaderboardAndMarquee(); renderUserStats();
+      if (mode === 'daily') {
+        alert(res.alreadyDoneToday ? '今天已經登記過每日快測成績囉！' : ('每日快測完成！\n答對基礎分：' + score + ' / 5\n連續天數：' + res.streakDays + ' 天\n加乘後總分：+' + res.finalScore + ' 分'));
+      }
+    } else { alert('寫入成績失敗：' + res.message); }
+    showView('homeView');
+  }).catch(function() { alert('無法連線至 Google Sheet 寫入成績。'); showView('homeView'); });
 }
 
-function startSelectedMode() {
-  const email = document.getElementById("studentEmail").value.trim();
-  const className = document.getElementById("className").value.trim();
-  const studentId = document.getElementById("studentId").value.trim();
-  const studentName = document.getElementById("studentName").value.trim();
-  if (!email || !className || !studentId || !studentName) { alert("請先選擇你的學校電郵！"); return; }
-  const checkedTopics = Array.from(document.querySelectorAll("#topicGrid input:checked")).map(i => i.value);
-  if (checkedTopics.length === 0) { alert("請至少勾選一個篇章！"); return; }
-  localStorage.setItem("ink_game_user", JSON.stringify({ email, className, studentId, studentName }));
-  hasUploaded = false; isUploading = false;
-  let pool = [];
-  checkedTopics.forEach(t => (questionBank[t] || []).forEach(item => pool.push(Object.assign({ topic: t }, item))));
-  state = {
-    email, className, studentId, studentName,
-    topicLabel: checkedTopics.length === Object.keys(questionBank).length ? "全部篇章" : checkedTopics.join("、"),
-    mode: selectedMode, selectedTopics: checkedTopics,
-    pool: shuffle(pool), poolCursor: 0, levelIdx: 0, qIdxInLevel: 0, currentLevelQuestions: [],
-    levelCorrect: 0, levelScores: [0,0,0,0], totalCorrect: 0, totalScore: 0,
-    streakCount: 0, maxStreak: 0, highestTitle: "落第生", levelReached: "第一級", status: "未達標",
-    wrongItems: [], timer: null, answered: false
-  };
-  if (selectedMode === "exam") { prepareLevel(0); showScreen("gameScreen"); }
-  else if (selectedMode === "match") startMatchGame(0);
-  else if (selectedMode === "flip") startFlipGame(0);
-  else if (selectedMode === "speed") prepareSpeedLevel(0);
-  else if (selectedMode === "grid") prepareGridLevel(0);
-  else if (selectedMode === "streak") { prepareStreakLevel(0); showScreen("gameScreen"); }
-  else if (selectedMode === "cloze") prepareClozeLevel(0);
-}
-
-function getModeName(mode) {
-  const map = { exam: "科舉闖關", match: "字詞配對", flip: "水墨翻牌", speed: "限時疾答", grid: "詞海尋蹤", streak: "連擊擂台", cloze: "詩句填空" };
-  return map[mode] || mode;
-}
-
-function finishGame() {
-  clearInterval(state.timer); clearTimeout(flipState.mismatchTimer); clearInterval(flipState.mismatchCountdown);
-  showScreen("resultScreen");
-  document.getElementById("finalTitleBadge").textContent = state.highestTitle;
-  document.getElementById("finalStudentInfo").textContent = `${state.className} (${state.studentId}) ${state.studentName}｜${getModeName(state.mode)}・${state.topicLabel}`;
-  document.getElementById("finalEmailInfo").textContent = `帳號：${state.email}`;
-  document.getElementById("finalTotalScore").textContent = `總分：${state.totalScore} / 100 分`;
-  document.getElementById("resL1").textContent = state.levelScores[0];
-  document.getElementById("resL2").textContent = state.levelScores[1];
-  document.getElementById("resL3").textContent = state.levelScores[2];
-  document.getElementById("resL4").textContent = state.levelScores[3];
-  document.getElementById("resCorrect").textContent = `${state.totalCorrect} 題`;
-  const wrongSec = document.getElementById("wrongSection"), wrongList = document.getElementById("wrongList");
-  if (state.wrongItems.length > 0) {
-    wrongSec.style.display = "block";
-    wrongList.innerHTML = state.wrongItems.map(item => `<div class="wrong-item"><strong>[${item.reason}]</strong> ${item.q}<br><span style="color:var(--jade);">正確語譯：${item.a}</span></div>`).join("");
-  } else wrongSec.style.display = "none";
-  uploadScore(false);
-}
-
-async function uploadScore(isManual = false) {
-  const statusEl = document.getElementById("uploadStatus"), btnEl = document.getElementById("resyncScoreBtn");
-  if (isUploading) return;
-  if (hasUploaded && !isManual) { statusEl.textContent = "✅ 本局成績已完成同步"; return; }
-  isUploading = true; if (btnEl) btnEl.disabled = true;
-  statusEl.textContent = "⏳ 正在同步成績至老師試算表...";
-  const payload = {
-    email: state.email, className: state.className, studentId: state.studentId, studentName: state.studentName,
-    topic: `${getModeName(state.mode)}・${state.topicLabel}`, levelReached: state.levelReached, title: state.highestTitle,
-    l1Score: state.levelScores[0], l2Score: state.levelScores[1], l3Score: state.levelScores[2], l4Score: state.levelScores[3],
-    totalScore: state.totalScore, totalCorrect: state.totalCorrect, status: state.status
-  };
-  try {
-    await fetch(SCORE_API_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
-    hasUploaded = true; statusEl.textContent = "✅ 成績已成功傳送至老師的 Google Sheet！"; statusEl.style.color = "#1a543b";
-    if (btnEl) btnEl.textContent = "✅ 已自動同步";
-  } catch (err) {
-    statusEl.textContent = "❌ 同步失敗，請點擊「重新同步成績」。"; statusEl.style.color = "var(--red)";
-    if (btnEl) { btnEl.disabled = false; btnEl.textContent = "🔄 重新同步成績"; }
-  } finally { isUploading = false; }
-}
-
-function downloadCSV() {
-  const headers = ["提交時間","電郵","班別","學號","姓名","挑戰內容","最高關卡","稱號","L1","L2","L3","L4","總分","答對數","狀態"];
-  const row = [new Date().toLocaleString("zh-HK"), state.email, state.className, state.studentId, state.studentName, `${getModeName(state.mode)}・${state.topicLabel}`, state.levelReached, state.highestTitle, state.levelScores[0], state.levelScores[1], state.levelScores[2], state.levelScores[3], state.totalScore, state.totalCorrect, state.status];
-  const csv = "\uFEFF" + headers.join(",") + "\n" + row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-  a.download = `語譯成績_${state.className}_${state.studentId}_${state.studentName}.csv`; a.click();
-}
-
-async function loadLeaderboardMarquee() {
-  try {
-    const res = await fetch(SCORE_API_URL + "?action=leaderboard");
-    const data = await res.json();
-    if (data && data.status === "ok" && data.leaderboard) renderLeaderboardMarquee(data.leaderboard);
-  } catch (e) {}
-}
-
-function renderLeaderboardMarquee(lbData) {
-  const wrap = document.getElementById("lbMarquee"), track = document.getElementById("lbMarqueeTrack"), items = [];
-  GAME_MODES_META.forEach(m => {
-    const rows = Array.isArray(lbData[m.key]) ? lbData[m.key] : [];
-    if (rows.length > 0) {
-      const medals = ["🥇", "🥈", "🥉", "4.", "5."];
-      const summary = rows.slice(0, 5).map((r, i) => `${medals[i]} ${r.className ? r.className + " " : ""}${r.studentName || "同學"} <span class="m-score">${r.totalScore}分</span>`).join("　");
-      items.push(`<span class="lb-marquee-item">${m.icon} <span class="m-mode">${m.title}</span>：${summary}</span>`);
-    }
-  });
-  if (items.length === 0) { wrap.style.display = "none"; return; }
-  track.innerHTML = items.join("") + items.join(""); wrap.style.display = "flex";
-}
-
-function openLeaderboard() {
-  clearInterval(state.timer); clearTimeout(flipState.mismatchTimer); clearInterval(flipState.mismatchCountdown);
-  showScreen("leaderboardScreen"); loadLeaderboard(false);
-}
-
-async function loadLeaderboard(forceRefresh = false) {
-  const statusEl = document.getElementById("lbStatus"), gridEl = document.getElementById("lbGrid");
-  statusEl.textContent = "⏳ 正在讀取各遊戲前五名...";
-  try {
-    const res = await fetch(SCORE_API_URL + "?action=leaderboard" + (forceRefresh ? "&t=" + Date.now() : ""));
-    const data = await res.json();
-    if (data && data.status === "ok" && data.leaderboard) {
-      renderLeaderboardCards(data.leaderboard); renderLeaderboardMarquee(data.leaderboard);
-      statusEl.textContent = "✅ 已更新最新金榜"; statusEl.style.color = "#1a543b";
-    } else throw new Error();
-  } catch (e) { statusEl.textContent = "⚠️ 無法讀取雲端積分榜"; statusEl.style.color = "var(--red)"; }
-}
-
-function renderLeaderboardCards(lbData) {
-  const gridEl = document.getElementById("lbGrid"); gridEl.innerHTML = "";
-  GAME_MODES_META.forEach(m => {
-    const rows = Array.isArray(lbData[m.key]) ? lbData[m.key] : [];
-    const card = document.createElement("div"); card.className = "lb-card";
-    const listHtml = rows.length === 0 ? `<div class="lb-empty">暫無上榜紀錄</div>` :
-      `<ul class="lb-list">` + rows.slice(0, 5).map((r, i) => `<li class="lb-item"><span class="lb-rank ${i===0?'r1':(i===1?'r2':(i===2?'r3':''))}">${i+1}</span><span class="lb-name">${r.className?r.className+' ':''}${r.studentName||'同學'}</span><span class="lb-score">${r.totalScore} 分</span></li>`).join("") + `</ul>`;
-    card.innerHTML = `<div class="lb-card-header">${m.icon} ${m.title} TOP 5</div>${listHtml}`;
-    gridEl.appendChild(card);
-  });
-}
-
-function backToStart() {
-  clearInterval(state.timer); clearTimeout(flipState.mismatchTimer); clearInterval(flipState.mismatchCountdown);
-  showScreen("startScreen");
-}
-
-window.addEventListener("DOMContentLoaded", () => {
-  loadSavedUser();
-  loadQuestionsFromSheet();
-  loadLeaderboardMarquee();
+window.addEventListener('DOMContentLoaded', function() {
+  bindEvents();
+  populateStandardPassages();
+  syncWithGoogleSheet();
 });

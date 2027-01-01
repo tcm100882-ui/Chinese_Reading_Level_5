@@ -1,607 +1,529 @@
-// ====== 七大獨立小遊戲核心邏輯 ======
-let questionBank = {};
-let clozeBank = {};
-let studentList = [];
-let selectedMode = "exam";
-let isMuted = false;
-let audioCtx = null;
-
-let state = {
-  email: "", className: "", studentId: "", studentName: "",
-  topicLabel: "", mode: "exam", selectedTopics: [],
-  pool: [], poolCursor: 0,
-  levelIdx: 0, qIdxInLevel: 0, currentLevelQuestions: [],
-  levelCorrect: 0, levelScores: [0, 0, 0, 0],
-  totalCorrect: 0, totalScore: 0,
-  streakCount: 0, maxStreak: 0,
-  highestTitle: "落第生", levelReached: "第一關", status: "未達標",
-  wrongItems: [], timer: null, answered: false
+var selectedMgMode = 'mg_exam';
+var mg = {
+  mode: 'mg_exam', selectedPassages: [], selectedTypes: [],
+  levelIdx: 0, qIdx: 0, levelCorrect: 0, totalScore: 0,
+  allPerfect: true, streak: 0, maxStreak: 0,
+  currentQs: [], timer: null, answered: false,
+  match: { pairs: [], selectedLeft: null, matchedCount: 0, lives: 5, locked: false },
+  flip: { flipped: [], matchedPairs: 0, totalPairs: 4, moves: 0, lives: 5, lock: false, mismatchTimer: null },
+  speed: { isTrue: true, correctAns: '', shownAns: '', qText: '' },
+  grid: { wrongIdx: 0, correctAns: '', qShort: '', lives: 5 },
+  cloze: { correctAns: '' }
 };
 
-let matchState = { levelIdx: 0, pairs: [], selectedLeft: null, matchedCount: 0, lives: MAX_LIVES, locked: false };
-let flipState = { levelIdx: 0, cards: [], flipped: [], matchedPairs: 0, moves: 0, totalPairs: 3, lives: MAX_LIVES, lock: false, gameOverPending: false, mismatchTimer: null, mismatchCountdown: null };
-let speedState = { isTrue: true, shownMeaning: "", correctMeaning: "", qObj: null };
-let gridState = { wrongIndex: 0, cells: [], timer: null, answered: false };
-let clozeState = { qObj: null, correctText: "", answered: false, timer: null };
+function randomizeMiniGameSetup() {
+  var cards = Array.prototype.slice.call(document.querySelectorAll('#modeGrid .mode-card'));
+  if (cards.length) cards[Math.floor(Math.random() * cards.length)].click();
 
-function renderHearts(lives) {
-  return "❤️".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, MAX_LIVES - lives));
-}
-
-function playTone(freq, duration, type = "sine") {
-  if (isMuted) return;
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = type;
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.11, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + duration);
-  } catch (e) {}
-}
-
-function toggleMute() {
-  isMuted = !isMuted;
-  document.getElementById("muteBtn").textContent = isMuted ? "🔇 音效：關" : "🔊 音效：開";
-}
-
-function shuffle(arr) {
-  const a = arr.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+  var pPills = Array.prototype.slice.call(document.querySelectorAll('#passagePills .pill'));
+  if (pPills.length) {
+    pPills.forEach(function(p) { p.classList.remove('active'); });
+    var pCount = Math.min(pPills.length, 1 + Math.floor(Math.random() * 3));
+    shuffle(pPills).slice(0, pCount).forEach(function(p) { p.classList.add('active'); });
   }
-  return a;
-}
 
-function showScreen(id) {
-  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-  document.getElementById(id).classList.add("active");
-  document.getElementById("homeBtn").style.display = (id === "startScreen") ? "none" : "inline-block";
-}
-
-function getShortTerm(item) {
-  if (item.term) return item.term;
-  const m = item.q.match(/「([^」]+)」中「([^」]+)」/);
-  return m ? `「${m[1]}」${m[2]}` : item.q.slice(0, 10);
-}
-
-function buildLevelPool(levelIdx, minNeeded = 1) {
-  const lv = NEW_MODE_LEVELS[levelIdx];
-  const availableTopics = state.selectedTopics.length > 0 ? state.selectedTopics : Object.keys(questionBank);
-  const chosenTopics = shuffle(availableTopics).slice(0, Math.min(lv.topicCount, availableTopics.length));
-  let pool = [];
-  chosenTopics.forEach(t => (questionBank[t] || []).forEach(item => pool.push(Object.assign({ topic: t }, item))));
-  if (pool.length === 0) pool = state.pool.slice();
-  let expanded = shuffle(pool);
-  while (expanded.length < minNeeded) expanded = expanded.concat(shuffle(pool));
-  return { pool: expanded, scopeText: `${chosenTopics.length} 篇` };
-}
-
-function buildClozeLevelPool(levelIdx, minNeeded = 1) {
-  const lv = NEW_MODE_LEVELS[levelIdx];
-  const clozeTopics = Object.keys(clozeBank);
-  if (clozeTopics.length > 0) {
-    let matchedTopics = clozeTopics.filter(ct => state.selectedTopics.some(st => ct === st || ct.includes(st) || st.includes(ct)));
-    if (matchedTopics.length === 0) matchedTopics = clozeTopics;
-    const chosenTopics = shuffle(matchedTopics).slice(0, Math.min(lv.topicCount, matchedTopics.length));
-    let pool = [];
-    chosenTopics.forEach(t => (clozeBank[t] || []).forEach(item => pool.push(Object.assign({ topic: t }, item))));
-    if (pool.length > 0) {
-      let expanded = shuffle(pool);
-      while (expanded.length < minNeeded) expanded = expanded.concat(shuffle(pool));
-      return { pool: expanded, scopeText: `${chosenTopics.length} 篇`, isDedicated: true };
+  var tPills = Array.prototype.slice.call(document.querySelectorAll('#typePills .pill'));
+  if (tPills.length) {
+    tPills.forEach(function(t) { t.classList.remove('active'); });
+    if (selectedMgMode === 'mg_cloze') {
+      var recitePills = tPills.filter(function(t) { return /原文|背誦|默寫/.test(t.textContent); });
+      if (recitePills.length) recitePills.forEach(function(t) { t.classList.add('active'); });
+      else tPills[0].classList.add('active');
+    } else {
+      var tCount = Math.min(tPills.length, 1 + Math.floor(Math.random() * 3));
+      shuffle(tPills).slice(0, tCount).forEach(function(t) { t.classList.add('active'); });
     }
   }
-  return Object.assign({ isDedicated: false }, buildLevelPool(levelIdx, minNeeded));
 }
 
-function startCountdownBar(barId, textId, seconds, onTimeout) {
-  clearInterval(state.timer);
-  const bar = document.getElementById(barId);
-  const txt = document.getElementById(textId);
-  bar.style.width = "100%";
-  bar.style.backgroundColor = "var(--jade)";
-  const startTime = Date.now();
-  const limitMs = seconds * 1000;
-  state.timer = setInterval(() => {
-    const remain = Math.max(0, limitMs - (Date.now() - startTime));
-    const pct = (remain / limitMs) * 100;
-    bar.style.width = pct + "%";
-    txt.textContent = `剩餘 ${(remain / 1000).toFixed(1)} 秒`;
-    if (pct < 30) bar.style.backgroundColor = "var(--red)";
-    else if (pct < 60) bar.style.backgroundColor = "var(--gold)";
-    if (remain <= 0) { clearInterval(state.timer); onTimeout(); }
+function getLevelQuestions(lv) {
+  var targetPassages = mg.selectedPassages.length ? mg.selectedPassages.slice() : STANDARD_PASSAGES.slice();
+  if (lv.maxPassages < 16 && targetPassages.length > lv.maxPassages) {
+    targetPassages = shuffle(targetPassages).slice(0, lv.maxPassages);
+  }
+  var base = appState.questions.filter(function(q) {
+    var compOk = lv.isComp ? isComparisonQuestion(q) : !isComparisonQuestion(q);
+    if (!compOk) return false;
+    var pOk = targetPassages.some(function(p) { return matchPassage(q.passage, p); });
+    if (!pOk) return false;
+    if (mg.mode === 'mg_cloze') return /原文|背誦|默寫/.test(String(q.type || ''));
+    return mg.selectedTypes.indexOf(q.type) !== -1;
+  });
+  var diffFiltered = base.filter(function(q) {
+    var d = Number(q.difficulty) || 1;
+    return d >= lv.diffMin && d <= lv.diffMax;
+  });
+  var finalPool = diffFiltered.length >= lv.count ? diffFiltered : (base.length ? base : appState.questions.filter(function(q) { return lv.isComp ? isComparisonQuestion(q) : !isComparisonQuestion(q); }));
+  if (!finalPool.length) finalPool = appState.questions.slice();
+  finalPool = shuffle(finalPool);
+  var out = [];
+  for (var i = 0; i < lv.count; i++) out.push(finalPool[i % finalPool.length]);
+  return out;
+}
+
+function startMiniGame() {
+  var activePassages = Array.prototype.map.call(document.querySelectorAll('#passagePills .pill.active'), function(p) { return p.textContent; });
+  var activeTypes = Array.prototype.map.call(document.querySelectorAll('#typePills .pill.active'), function(p) { return p.textContent; });
+  if (!activePassages.length) { alert('請至少選擇一個篇章。'); return; }
+  if (selectedMgMode !== 'mg_cloze' && !activeTypes.length) { alert('請至少選擇一個題型。'); return; }
+
+  stopAllTimers();
+  sessionQStats = [];
+  mg.mode = selectedMgMode;
+  mg.selectedPassages = activePassages;
+  mg.selectedTypes = activeTypes;
+  mg.levelIdx = 0;
+  mg.totalScore = 0;
+  mg.allPerfect = true;
+  mg.streak = 0;
+  mg.maxStreak = 0;
+
+  mgLaunchLevel(0);
+}
+
+function mgLaunchLevel(idx) {
+  if (mg.mode === 'mg_exam' || mg.mode === 'mg_streak') mgStartChoiceLevel(idx);
+  else if (mg.mode === 'mg_match') mgStartMatchLevel(idx);
+  else if (mg.mode === 'mg_flip') mgStartFlipLevel(idx);
+  else if (mg.mode === 'mg_speed') mgStartSpeedLevel(idx);
+  else if (mg.mode === 'mg_grid') mgStartGridLevel(idx);
+  else if (mg.mode === 'mg_cloze') mgStartClozeLevel(idx);
+}
+
+function mgStartCountdown(barId, textId, seconds, onTimeout) {
+  clearInterval(mg.timer);
+  var bar = document.getElementById(barId);
+  var txt = document.getElementById(textId);
+  bar.style.width = '100%'; bar.style.backgroundColor = 'var(--jade)';
+  var start = Date.now(), limit = seconds * 1000;
+  mg.timer = setInterval(function() {
+    var rem = Math.max(0, limit - (Date.now() - start));
+    var pct = (rem / limit) * 100;
+    bar.style.width = pct + '%';
+    txt.textContent = '剩餘 ' + (rem / 1000).toFixed(1) + ' 秒';
+    if (pct < 30) bar.style.backgroundColor = 'var(--accent)';
+    else if (pct < 60) bar.style.backgroundColor = 'var(--gold)';
+    if (rem <= 0) { clearInterval(mg.timer); onTimeout(); }
   }, 100);
 }
 
-// 1. 科舉闖關 & 6. 連擊擂台
-function prepareLevel(idx) {
-  state.levelIdx = idx; state.qIdxInLevel = 0; state.levelCorrect = 0;
-  state.levelReached = LEVELS[idx].name;
-  const qs = [];
-  for (let i = 0; i < LEVELS[idx].count; i++) {
-    if (state.poolCursor >= state.pool.length) { state.pool = shuffle(state.pool); state.poolCursor = 0; }
-    qs.push(state.pool[state.poolCursor++]);
+function submitMiniGameScore(gameMode, score) {
+  if (!appState.currentEmail) return;
+  var stu = appState.students.find(function(s) { return s.email === appState.currentEmail; });
+  fetch(GAS_API_URL, {
+    method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      email: appState.currentEmail,
+      chiName: stu ? stu.chiName : appState.currentEmail,
+      mode: 'minigame',
+      gameMode: gameMode,
+      gameTitle: MG_GAME_TITLES[gameMode] || gameMode,
+      score: score,
+      questionStats: sessionQStats
+    })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(res) {
+    sessionQStats = [];
+    if (res.status === 'success' && res.leaderboard) {
+      appState.leaderboard = res.leaderboard;
+      renderLeaderboardAndMarquee();
+      renderUserStats();
+    }
+  }).catch(function() {});
+}
+
+function mgFinishGame(badge, title, desc) {
+  if (mg.allPerfect && mg.levelIdx === 4 && mg.totalScore > 0) {
+    mg.totalScore = mg.totalScore * 10;
+    badge = '👑 10 倍終極大賞！';
+    desc += '<br><strong style="color:var(--accent);">全部 5 關全對，積分 ×10 倍：' + mg.totalScore + ' 分！</strong>';
   }
-  state.currentLevelQuestions = qs;
-  renderQuestion();
+  mgShowStage(badge, title, desc, '🏆 龍虎榜', function() {
+    stopAllTimers();
+    showView('homeView');
+    setTimeout(function() {
+      var lb = document.getElementById('mgLbGrid');
+      if (lb) lb.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 120);
+  }, true);
 }
 
-function prepareStreakLevel(idx) {
-  state.levelIdx = idx; state.qIdxInLevel = 0; state.levelCorrect = 0;
-  const lv = NEW_MODE_LEVELS[idx];
-  state.levelReached = `連擊擂台・${lv.name}`;
-  const built = buildLevelPool(idx, lv.count);
-  state.currentLevelQuestions = built.pool.slice(0, lv.count);
-  state.currentScopeText = built.scopeText;
-  renderQuestion();
+function mgShowStage(badge, title, desc, btnText, nextFn, isEnd) {
+  stopAllTimers();
+  document.getElementById('mgStageBadge').textContent = badge;
+  document.getElementById('mgStageTitle').textContent = title;
+  document.getElementById('mgStageDesc').innerHTML = desc;
+  var btn = document.getElementById('mgStageNextBtn');
+  btn.textContent = btnText;
+  btn.onclick = nextFn;
+  showView('mgStageView');
+  if (isEnd) submitMiniGameScore(mg.mode, mg.totalScore);
 }
 
-function renderQuestion() {
-  clearInterval(state.timer); state.answered = false;
-  const isStreak = state.mode === "streak";
-  const lv = isStreak ? NEW_MODE_LEVELS[state.levelIdx] : LEVELS[state.levelIdx];
-  const qObj = state.currentLevelQuestions[state.qIdxInLevel];
+function mgAfterLevelClear() {
+  var lv = MG_UNIFIED_LEVELS[mg.levelIdx];
+  if (mg.levelIdx === 3) {
+    mgShowStage('🎉 通過 Level 4！', '已累計 ' + mg.totalScore + ' 分', '是否繼續挑戰 <strong>Level 5 比較題（可選・3 題×10 分，全對總分×10 倍）</strong>？', '挑戰 Level 5 比較題', function() {
+      mgLaunchLevel(4);
+    }, false);
+    document.getElementById('mgStageHomeBtn').onclick = function() {
+      submitMiniGameScore(mg.mode, mg.totalScore);
+      mgQuit();
+    };
+  } else if (mg.levelIdx === 4) {
+    mgFinishGame('👑 完成全部 5 關！', '狀元及第', '累計得分：' + mg.totalScore + ' 分');
+  } else {
+    mgShowStage('🎉 通過 ' + lv.name + '！', '榮獲「' + lv.passTitle + '」', '本關答對 ' + mg.levelCorrect + '/' + lv.count + ' 題｜累計：' + mg.totalScore + ' 分', '進入下一關', function() {
+      mgLaunchLevel(mg.levelIdx + 1);
+    }, false);
+  }
+}
 
-  document.getElementById("hudLevel").textContent = isStreak ? `${lv.name} (${state.currentScopeText})` : `${lv.name}・${lv.rank}`;
-  document.getElementById("hudProgress").textContent = isStreak ? `${state.qIdxInLevel + 1}/${lv.count}｜連勝:${state.streakCount}` : `${state.qIdxInLevel + 1}/${lv.count} (達標:${lv.pass})`;
-  document.getElementById("hudScore").textContent = `${state.totalScore} 分`;
-  document.getElementById("questionText").innerHTML = `<span class="topic-tag">${qObj.topic || ""}</span><div>${qObj.q}</div>`;
-  document.getElementById("feedbackBar").style.display = "none";
-
-  const labels = ["A", "B", "C", "D"];
-  const grid = document.getElementById("optionsGrid");
-  grid.innerHTML = "";
-  shuffle(qObj.options.map((text, idx) => ({ text, isCorrect: idx === qObj.ans }))).forEach((opt, i) => {
-    const btn = document.createElement("button");
-    btn.className = "option-btn";
-    btn.textContent = `${labels[i]}. ${opt.text}`;
-    btn.onclick = () => selectAnswer(btn, opt.isCorrect, qObj.q, qObj.options[qObj.ans]);
+// 1. 科舉闖關 & 6. 連擊擂台
+function mgStartChoiceLevel(idx) {
+  mg.levelIdx = idx; mg.qIdx = 0; mg.levelCorrect = 0;
+  mg.currentQs = getLevelQuestions(MG_UNIFIED_LEVELS[idx]);
+  showView('mgChoiceView'); mgRenderChoice();
+}
+function mgRenderChoice() {
+  clearInterval(mg.timer); mg.answered = false;
+  var isStreak = mg.mode === 'mg_streak';
+  var lv = MG_UNIFIED_LEVELS[mg.levelIdx], q = mg.currentQs[mg.qIdx];
+  document.getElementById('mgHudLevel').textContent = lv.name;
+  document.getElementById('mgHudProgress').textContent = (mg.qIdx + 1) + '/' + lv.count + (isStreak ? (' (連勝:' + mg.streak + ')') : '');
+  document.getElementById('mgHudScore').textContent = mg.totalScore + ' 分';
+  document.getElementById('mgQuestionCard').innerHTML = '<span class="topic-tag">' + q.passage + '｜' + q.type + ' (Lv.' + q.difficulty + ')</span><div>' + q.question + '</div>';
+  var fb = document.getElementById('mgFeedbackBar'); fb.classList.add('hidden');
+  var grid = document.getElementById('mgOptionsGrid'); grid.innerHTML = '';
+  var correctText = getAnsText(q);
+  shuffle((q.options || []).map(function(t) { return { text: t, ok: t === correctText }; })).forEach(function(opt, i) {
+    var btn = document.createElement('button'); btn.className = 'opt-btn';
+    btn.textContent = ['A', 'B', 'C', 'D'][i] + '. ' + opt.text;
+    btn.onclick = function() {
+      if (mg.answered) return; mg.answered = true; clearInterval(mg.timer);
+      sessionQStats.push({ sheetName: q.sheetName || '', rowIndex: q.rowIndex || 0, correct: opt.ok });
+      document.querySelectorAll('#mgOptionsGrid .opt-btn').forEach(function(b) { b.disabled = true; if (b.textContent.indexOf(correctText) !== -1) b.classList.add('correct'); });
+      fb.classList.remove('hidden');
+      if (opt.ok) {
+        btn.classList.add('correct'); mg.levelCorrect++; mg.streak++; if (mg.streak > mg.maxStreak) mg.maxStreak = mg.streak;
+        mg.totalScore += lv.points;
+        fb.style.background = '#e3f3ec'; fb.style.color = '#1a543b';
+        fb.textContent = '✅ 答對！+' + lv.points + ' 分' + (isStreak ? ('（連勝 ' + mg.streak + ' 題）') : '');
+      } else {
+        btn.classList.add('wrong'); mg.streak = 0; mg.allPerfect = false;
+        fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)';
+        fb.textContent = '❌ 答錯，正解：' + correctText;
+      }
+      document.getElementById('mgHudScore').textContent = mg.totalScore + ' 分';
+      setTimeout(mgNextChoice, 900);
+    };
     grid.appendChild(btn);
   });
-  startCountdownBar("timerBar", "timerText", lv.time, () => { if (!state.answered) handleTimeout(qObj.q, qObj.options[qObj.ans]); });
-}
-
-function disableOptions(correctText) {
-  document.querySelectorAll(".option-btn").forEach(b => {
-    b.disabled = true;
-    if (b.textContent.includes(correctText)) b.classList.add("correct");
+  mgStartCountdown('mgTimerBar', 'mgTimerText', lv.time, function() {
+    if (mg.answered) return; mg.answered = true; mg.streak = 0; mg.allPerfect = false;
+    sessionQStats.push({ sheetName: q.sheetName || '', rowIndex: q.rowIndex || 0, correct: false });
+    fb.classList.remove('hidden'); fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)';
+    fb.textContent = '⏰ 時間到！正解：' + correctText;
+    setTimeout(mgNextChoice, 950);
   });
 }
-
-function selectAnswer(btn, isCorrect, qText, correctText) {
-  if (state.answered) return;
-  state.answered = true; clearInterval(state.timer);
-  const isStreak = state.mode === "streak";
-  const lv = isStreak ? NEW_MODE_LEVELS[state.levelIdx] : LEVELS[state.levelIdx];
-  const fb = document.getElementById("feedbackBar");
-  fb.style.display = "block"; disableOptions(correctText);
-
-  if (isCorrect) {
-    btn.classList.add("correct"); playTone(660, 0.12);
-    state.levelCorrect++; state.totalCorrect++; state.streakCount++;
-    if (state.streakCount > state.maxStreak) state.maxStreak = state.streakCount;
-    state.levelScores[state.levelIdx] += lv.points; state.totalScore += lv.points;
-    fb.style.background = "#e3f3ec"; fb.style.color = "#1a543b";
-    fb.textContent = isStreak ? `✅ 答對！+${lv.points} 分（連勝 ${state.streakCount}）` : `✅ 答對！+${lv.points} 分`;
-  } else {
-    btn.classList.add("wrong"); playTone(220, 0.25, "triangle");
-    state.streakCount = 0; state.wrongItems.push({ q: qText, a: correctText, reason: "答錯" });
-    fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
-    fb.textContent = `❌ 答錯，正確語譯：${correctText}`;
-  }
-  document.getElementById("hudScore").textContent = `${state.totalScore} 分`;
-  setTimeout(nextStep, 1000);
-}
-
-function handleTimeout(qText, correctText) {
-  state.answered = true; playTone(180, 0.3, "sawtooth");
-  state.streakCount = 0; disableOptions(correctText);
-  state.wrongItems.push({ q: qText, a: correctText, reason: "超時" });
-  const fb = document.getElementById("feedbackBar");
-  fb.style.display = "block"; fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
-  fb.textContent = `⏰ 時間到！正確語譯：${correctText}`;
-  setTimeout(nextStep, 1100);
-}
-
-function nextStep() {
-  const isStreak = state.mode === "streak";
-  const lv = isStreak ? NEW_MODE_LEVELS[state.levelIdx] : LEVELS[state.levelIdx];
-  state.qIdxInLevel++;
-  if (state.qIdxInLevel < lv.count) { renderQuestion(); return; }
-  if (isStreak) {
-    state.highestTitle = `連勝${lv.passTitle}`;
-    if (state.levelIdx === NEW_MODE_LEVELS.length - 1) { state.status = `已完成(最高連勝${state.maxStreak})`; finishGame(); return; }
-    const nextLv = NEW_MODE_LEVELS[state.levelIdx + 1];
-    document.getElementById("stageBadge").textContent = `🎉 完成連擊擂台${lv.name}！`;
-    document.getElementById("stageTitle").textContent = `最高連勝紀錄：${state.maxStreak} 題`;
-    document.getElementById("stageDesc").innerHTML = `本級答對 <strong>${state.levelCorrect}/${lv.count}</strong> 題。下一級：<strong>${nextLv.name}</strong>`;
-    document.getElementById("stageNextBtn").textContent = `進入${nextLv.name}`;
-    document.getElementById("stageNextBtn").onclick = () => { prepareStreakLevel(state.levelIdx + 1); showScreen("gameScreen"); };
-    showScreen("stageScreen"); return;
-  }
-  if (state.levelCorrect >= lv.pass) {
-    state.highestTitle = lv.passTitle;
-    if (state.levelIdx === LEVELS.length - 1) { state.status = "已完成"; finishGame(); return; }
-    document.getElementById("stageBadge").textContent = `🎉 通過${lv.name}！`;
-    document.getElementById("stageTitle").textContent = `榮獲「${lv.passTitle}」`;
-    document.getElementById("stageDesc").innerHTML = `本關答對 <strong>${state.levelCorrect}/${lv.count}</strong> 題。下一關：<strong>${LEVELS[state.levelIdx + 1].name}</strong>`;
-    document.getElementById("stageNextBtn").textContent = "進入下一關";
-    document.getElementById("stageNextBtn").onclick = () => { prepareLevel(state.levelIdx + 1); showScreen("gameScreen"); };
-    showScreen("stageScreen");
-  } else { state.status = "未達標"; finishGame(); }
-}
-
-// 4. 限時疾答
-function prepareSpeedLevel(idx) {
-  state.levelIdx = idx; state.qIdxInLevel = 0; state.levelCorrect = 0;
-  const lv = NEW_MODE_LEVELS[idx];
-  state.levelReached = `限時疾答・${lv.name}`;
-  const built = buildLevelPool(idx, lv.count);
-  state.currentLevelQuestions = built.pool.slice(0, lv.count);
-  state.currentScopeText = built.scopeText;
-  showScreen("speedScreen"); renderSpeedQuestion();
-}
-
-function renderSpeedQuestion() {
-  clearInterval(state.timer); state.answered = false;
-  const lv = NEW_MODE_LEVELS[state.levelIdx];
-  const qObj = state.currentLevelQuestions[state.qIdxInLevel];
-  const correctMeaning = qObj.options[qObj.ans];
-  const wrongChoices = qObj.options.filter((_, idx) => idx !== qObj.ans);
-  const isTrue = Math.random() < 0.5;
-  const shownMeaning = isTrue ? correctMeaning : wrongChoices[Math.floor(Math.random() * wrongChoices.length)];
-  speedState = { isTrue, shownMeaning, correctMeaning, qObj };
-  document.getElementById("speedLevel").textContent = lv.name;
-  document.getElementById("speedProgress").textContent = `${state.qIdxInLevel + 1}/${lv.count}`;
-  document.getElementById("speedScope").textContent = state.currentScopeText;
-  document.getElementById("speedScore").textContent = `${state.totalScore} 分`;
-  document.getElementById("speedCard").innerHTML = `<span class="topic-tag">${qObj.topic || ""}</span><div style="font-size:19px;">${getShortTerm(qObj)}</div><div style="font-size:16px; color:var(--jade);">＝「${shownMeaning}」？</div>`;
-  document.getElementById("speedFeedback").style.display = "none";
-  document.getElementById("speedTrueBtn").disabled = false;
-  document.getElementById("speedFalseBtn").disabled = false;
-  startCountdownBar("speedTimerBar", "speedTimerText", lv.time, () => { if (!state.answered) answerSpeed(null, true); });
-}
-
-function answerSpeed(userChoice, isTimeout = false) {
-  if (state.answered) return;
-  state.answered = true; clearInterval(state.timer);
-  document.getElementById("speedTrueBtn").disabled = true;
-  document.getElementById("speedFalseBtn").disabled = true;
-  const lv = NEW_MODE_LEVELS[state.levelIdx];
-  const fb = document.getElementById("speedFeedback");
-  fb.style.display = "block";
-  if (!isTimeout && userChoice === speedState.isTrue) {
-    playTone(660, 0.12); state.levelCorrect++; state.totalCorrect++;
-    state.levelScores[state.levelIdx] += lv.points; state.totalScore += lv.points;
-    fb.style.background = "#e3f3ec"; fb.style.color = "#1a543b"; fb.textContent = `✅ 判斷正確！+${lv.points} 分`;
-  } else {
-    playTone(220, 0.25, "triangle");
-    state.wrongItems.push({ q: `${getShortTerm(speedState.qObj)}＝「${speedState.shownMeaning}」`, a: speedState.correctMeaning, reason: isTimeout ? "超時" : "判斷錯誤" });
-    fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
-    fb.textContent = isTimeout ? `⏰ 時間到！正解：${speedState.correctMeaning}` : `❌ 判斷錯誤！正解：${speedState.correctMeaning}`;
-  }
-  document.getElementById("speedScore").textContent = `${state.totalScore} 分`;
-  setTimeout(() => {
-    state.qIdxInLevel++;
-    if (state.qIdxInLevel < lv.count) { renderSpeedQuestion(); return; }
-    state.highestTitle = `疾答${lv.passTitle}`;
-    if (state.levelIdx === NEW_MODE_LEVELS.length - 1) { state.status = "已完成"; finishGame(); return; }
-    const nextLv = NEW_MODE_LEVELS[state.levelIdx + 1];
-    document.getElementById("stageBadge").textContent = `🎉 完成限時疾答${lv.name}！`;
-    document.getElementById("stageTitle").textContent = `榮獲「疾答${lv.passTitle}」`;
-    document.getElementById("stageDesc").innerHTML = `下一級：<strong>${nextLv.name}</strong>`;
-    document.getElementById("stageNextBtn").textContent = `進入${nextLv.name}`;
-    document.getElementById("stageNextBtn").onclick = () => prepareSpeedLevel(state.levelIdx + 1);
-    showScreen("stageScreen");
-  }, 950);
-}
-
-// 5. 詞海尋蹤
-function prepareGridLevel(idx) {
-  state.levelIdx = idx; state.qIdxInLevel = 0; state.levelCorrect = 0;
-  const lv = NEW_MODE_LEVELS[idx];
-  state.levelReached = `詞海尋蹤・${lv.name}`;
-  const built = buildLevelPool(idx, lv.gridSize * lv.gridSize);
-  state.currentLevelQuestions = built.pool; state.currentScopeText = built.scopeText;
-  showScreen("gridScreen"); renderGridQuestion();
-}
-
-function renderGridQuestion() {
-  clearInterval(state.timer); state.answered = false;
-  const lv = NEW_MODE_LEVELS[state.levelIdx];
-  const n = lv.gridSize, totalCells = n * n;
-  const items = shuffle(state.currentLevelQuestions).slice(0, totalCells);
-  const wrongIdx = Math.floor(Math.random() * totalCells);
-  gridState.wrongIndex = wrongIdx;
-  document.getElementById("gridLevel").textContent = `${lv.name} (${n}×${n})`;
-  document.getElementById("gridProgress").textContent = `${state.qIdxInLevel + 1}/${lv.count}`;
-  document.getElementById("gridScope").textContent = state.currentScopeText;
-  document.getElementById("gridScore").textContent = `${state.totalScore} 分`;
-  document.getElementById("gridFeedback").style.display = "none";
-  const board = document.getElementById("gridBoard");
-  board.style.gridTemplateColumns = `repeat(${n}, 1fr)`; board.innerHTML = "";
-  items.forEach((item, i) => {
-    const cell = document.createElement("div"); cell.className = "grid-cell";
-    const correctAns = item.options[item.ans]; let shownMeaning = correctAns;
-    if (i === wrongIdx) {
-      const wrongs = item.options.filter((_, oi) => oi !== item.ans);
-      shownMeaning = wrongs[Math.floor(Math.random() * wrongs.length)];
-      gridState.wrongItemObj = { term: getShortTerm(item), shown: shownMeaning, correct: correctAns };
-    }
-    cell.innerHTML = `<div class="gc-term">${getShortTerm(item)}</div><div class="gc-meaning">${shownMeaning}</div>`;
-    cell.onclick = () => pickGridCell(cell, i);
-    board.appendChild(cell);
-  });
-  startCountdownBar("gridTimerBar", "gridTimerText", 25, () => { if (!state.answered) pickGridCell(null, -1, true); });
-}
-
-function pickGridCell(cellEl, idx, isTimeout = false) {
-  if (state.answered) return;
-  state.answered = true; clearInterval(state.timer);
-  const lv = NEW_MODE_LEVELS[state.levelIdx];
-  const fb = document.getElementById("gridFeedback"); fb.style.display = "block";
-  const allCells = document.querySelectorAll("#gridBoard .grid-cell");
-  if (allCells[gridState.wrongIndex]) allCells[gridState.wrongIndex].classList.add("correct");
-  if (!isTimeout && idx === gridState.wrongIndex) {
-    playTone(660, 0.12); state.levelCorrect++; state.totalCorrect++;
-    state.levelScores[state.levelIdx] += lv.points; state.totalScore += lv.points;
-    fb.style.background = "#e3f3ec"; fb.style.color = "#1a543b";
-    fb.textContent = `✅ 眼明手快！+${lv.points} 分`;
-  } else {
-    playTone(220, 0.25, "triangle"); if (cellEl) cellEl.classList.add("wrong");
-    state.wrongItems.push({ q: `詞海尋蹤：${gridState.wrongItemObj.term}`, a: gridState.wrongItemObj.correct, reason: isTimeout ? "超時" : "選錯" });
-    fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
-    fb.textContent = `❌ 錯誤一格是「${gridState.wrongItemObj.term}」（正解：${gridState.wrongItemObj.correct}）`;
-  }
-  document.getElementById("gridScore").textContent = `${state.totalScore} 分`;
-  setTimeout(() => {
-    state.qIdxInLevel++;
-    if (state.qIdxInLevel < lv.count) { renderGridQuestion(); return; }
-    state.highestTitle = `尋蹤${lv.passTitle}`;
-    if (state.levelIdx === NEW_MODE_LEVELS.length - 1) { state.status = "已完成"; finishGame(); return; }
-    const nextLv = NEW_MODE_LEVELS[state.levelIdx + 1];
-    document.getElementById("stageBadge").textContent = `🎉 完成詞海尋蹤${lv.name}！`;
-    document.getElementById("stageTitle").textContent = `榮獲「尋蹤${lv.passTitle}」`;
-    document.getElementById("stageDesc").innerHTML = `下一級：<strong>${nextLv.name} (${nextLv.gridSize}×${nextLv.gridSize})</strong>`;
-    document.getElementById("stageNextBtn").textContent = `進入${nextLv.name}`;
-    document.getElementById("stageNextBtn").onclick = () => prepareGridLevel(state.levelIdx + 1);
-    showScreen("stageScreen");
-  }, 1200);
-}
-
-// 7. 詩句填空
-function prepareClozeLevel(idx) {
-  state.levelIdx = idx; state.qIdxInLevel = 0; state.levelCorrect = 0;
-  const lv = NEW_MODE_LEVELS[idx];
-  state.levelReached = `詩句填空・${lv.name}`;
-  const built = buildClozeLevelPool(idx, lv.count);
-  state.currentLevelQuestions = built.pool.slice(0, lv.count);
-  state.currentScopeText = built.scopeText; state.clozeIsDedicated = built.isDedicated;
-  showScreen("clozeScreen"); renderClozeQuestion();
-}
-
-function renderClozeQuestion() {
-  clearInterval(state.timer); state.answered = false;
-  const lv = NEW_MODE_LEVELS[state.levelIdx];
-  const qObj = state.currentLevelQuestions[state.qIdxInLevel];
-  const correctText = qObj.options[qObj.ans];
-  clozeState = { qObj, correctText, answered: false };
-  document.getElementById("clozeLevel").textContent = lv.name;
-  document.getElementById("clozeProgress").textContent = `${state.qIdxInLevel + 1}/${lv.count}`;
-  document.getElementById("clozeScope").textContent = state.currentScopeText;
-  document.getElementById("clozeScore").textContent = `${state.totalScore} 分`;
-  if (state.clozeIsDedicated) {
-    const charCount = correctText.replace(/\s+/g, "").length;
-    const hintText = charCount > 0 ? `？ (${charCount}字)` : "？";
-    const formattedQ = qObj.q.replace(/[_＿]+(?:\s*[_＿]+)*/, `<span class="cloze-blank" id="clozeBlank">${hintText}</span>`);
-    const finalQ = formattedQ.includes('id="clozeBlank"') ? formattedQ : `${qObj.q} <span class="cloze-blank" id="clozeBlank">？</span>`;
-    document.getElementById("clozeCard").innerHTML = `<span class="topic-tag">${qObj.topic || "詩句背默"}</span><div style="font-size:20px; line-height:1.8;">${finalQ}</div>`;
-  } else {
-    document.getElementById("clozeCard").innerHTML = `<span class="topic-tag">${qObj.topic || ""}</span><div>在語境中，${getShortTerm(qObj)} 的語譯應為：<br><span class="cloze-blank" id="clozeBlank">？</span></div>`;
-  }
-  document.getElementById("clozeFeedback").style.display = "none";
-  const optWrap = document.getElementById("clozeOptions"); optWrap.innerHTML = "";
-  shuffle(qObj.options.map((text, i) => ({ text, isCorrect: i === qObj.ans }))).forEach(opt => {
-    const btn = document.createElement("button"); btn.className = "option-btn"; btn.style.textAlign = "center";
-    btn.textContent = opt.text;
-    btn.onclick = () => pickClozeOption(btn, opt.text, opt.isCorrect);
-    optWrap.appendChild(btn);
-  });
-  startCountdownBar("clozeTimerBar", "clozeTimerText", lv.time, () => { if (!state.answered) pickClozeOption(null, "", false, true); });
-}
-
-function pickClozeOption(btn, chosenText, isCorrect, isTimeout = false) {
-  if (state.answered) return;
-  state.answered = true; clearInterval(state.timer);
-  const lv = NEW_MODE_LEVELS[state.levelIdx];
-  const fb = document.getElementById("clozeFeedback"); fb.style.display = "block";
-  document.getElementById("clozeBlank").textContent = isTimeout ? clozeState.correctText : chosenText;
-  document.querySelectorAll("#clozeOptions .option-btn").forEach(b => { b.disabled = true; if (b.textContent === clozeState.correctText) b.classList.add("correct"); });
-  if (!isTimeout && isCorrect) {
-    playTone(660, 0.12); state.levelCorrect++; state.totalCorrect++;
-    state.levelScores[state.levelIdx] += lv.points; state.totalScore += lv.points;
-    fb.style.background = "#e3f3ec"; fb.style.color = "#1a543b"; fb.textContent = `✅ 填空正確！+${lv.points} 分`;
-  } else {
-    playTone(220, 0.25, "triangle"); if (btn) btn.classList.add("wrong");
-    state.wrongItems.push({ q: clozeState.qObj.q, a: clozeState.correctText, reason: isTimeout ? "超時" : "填空錯誤" });
-    fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
-    fb.textContent = `❌ 正確答案：${clozeState.correctText}`;
-  }
-  document.getElementById("clozeScore").textContent = `${state.totalScore} 分`;
-  setTimeout(() => {
-    state.qIdxInLevel++;
-    if (state.qIdxInLevel < lv.count) { renderClozeQuestion(); return; }
-    state.highestTitle = `填空${lv.passTitle}`;
-    if (state.levelIdx === NEW_MODE_LEVELS.length - 1) { state.status = "已完成"; finishGame(); return; }
-    const nextLv = NEW_MODE_LEVELS[state.levelIdx + 1];
-    document.getElementById("stageBadge").textContent = `🎉 完成詩句填空${lv.name}！`;
-    document.getElementById("stageTitle").textContent = `榮獲「填空${lv.passTitle}」`;
-    document.getElementById("stageDesc").innerHTML = `下一級：<strong>${nextLv.name}</strong>`;
-    document.getElementById("stageNextBtn").textContent = `進入${nextLv.name}`;
-    document.getElementById("stageNextBtn").onclick = () => prepareClozeLevel(state.levelIdx + 1);
-    showScreen("stageScreen");
-  }, 1050);
+function mgNextChoice() {
+  var lv = MG_UNIFIED_LEVELS[mg.levelIdx];
+  mg.qIdx++;
+  if (mg.qIdx < lv.count) { mgRenderChoice(); return; }
+  if (mg.levelCorrect >= lv.pass) mgAfterLevelClear();
+  else mgFinishGame('挑戰結束', '止步於 ' + lv.name, '本關答對 ' + mg.levelCorrect + '/' + lv.count + ' 題｜最高連勝：' + mg.maxStreak + '｜總分：' + mg.totalScore);
 }
 
 // 2. 字詞配對
-function startMatchGame(levelIdx = 0) {
-  const lv = MATCH_LEVELS[levelIdx];
-  const chosen = [];
-  for (let i = 0; i < lv.pairs; i++) {
-    if (state.poolCursor >= state.pool.length) { state.pool = shuffle(state.pool); state.poolCursor = 0; }
-    chosen.push(state.pool[state.poolCursor++]);
-  }
-  matchState = { levelIdx, pairs: chosen.map((c, idx) => ({ id: idx, term: getShortTerm(c), ans: c.options[c.ans], q: c.q })), selectedLeft: null, matchedCount: 0, lives: MAX_LIVES, locked: false };
-  state.levelReached = `字詞配對・${lv.name}`;
-  document.getElementById("matchProgress").textContent = `${lv.name} (0/${lv.pairs})`;
-  document.getElementById("matchLives").textContent = renderHearts(matchState.lives);
-  document.getElementById("matchLivesNum").textContent = `${matchState.lives} 次`;
-  document.getElementById("matchScore").textContent = `${state.totalScore} 分`;
-  document.getElementById("matchFeedback").style.display = "none";
-  const leftEl = document.getElementById("matchLeft"), rightEl = document.getElementById("matchRight");
-  leftEl.innerHTML = ""; rightEl.innerHTML = "";
-  shuffle(matchState.pairs).forEach(p => {
-    const div = document.createElement("div"); div.className = "match-item"; div.textContent = p.term; div.dataset.id = p.id;
-    div.onclick = () => { if (matchState.locked || div.classList.contains("matched")) return; document.querySelectorAll("#matchLeft .match-item").forEach(x => x.classList.remove("selected")); div.classList.add("selected"); matchState.selectedLeft = div; };
-    leftEl.appendChild(div);
-  });
-  shuffle(matchState.pairs).forEach(p => {
-    const div = document.createElement("div"); div.className = "match-item"; div.textContent = p.ans; div.dataset.id = p.id;
-    div.onclick = () => checkMatchPair(div);
-    rightEl.appendChild(div);
-  });
-  showScreen("matchScreen");
-}
+function mgStartMatchLevel(idx) {
+  mg.levelIdx = idx;
+  var lv = MG_UNIFIED_LEVELS[idx];
+  var picked = getLevelQuestions(lv);
+  mg.match = {
+    pairs: picked.map(function(q, i) { return { id: String(i), q: q, qShort: String(q.question || '').trim(), ans: getAnsText(q) }; }),
+    selectedLeft: null, matchedCount: 0, lives: 5, locked: false
+  };
+  document.getElementById('mgMatchProg').textContent = lv.name + ' (0/' + lv.count + ')';
+  document.getElementById('mgMatchLives').textContent = '❤️❤️❤️❤️❤️';
+  document.getElementById('mgMatchLivesNum').textContent = '5 次';
+  document.getElementById('mgMatchScore').textContent = mg.totalScore + ' 分';
+  document.getElementById('mgMatchFeedback').classList.add('hidden');
+  var leftEl = document.getElementById('mgMatchLeft'); leftEl.innerHTML = '';
+  var rightEl = document.getElementById('mgMatchRight'); rightEl.innerHTML = '';
 
-function checkMatchPair(rightEl) {
-  if (matchState.locked || !matchState.selectedLeft || rightEl.classList.contains("matched")) return;
-  const leftEl = matchState.selectedLeft, lv = MATCH_LEVELS[matchState.levelIdx];
-  const fb = document.getElementById("matchFeedback"); fb.style.display = "block";
-  if (leftEl.dataset.id === rightEl.dataset.id) {
-    playTone(660, 0.12); leftEl.classList.remove("selected"); leftEl.classList.add("matched"); rightEl.classList.add("matched");
-    matchState.selectedLeft = null; matchState.matchedCount++;
-    state.totalScore += lv.points; state.totalCorrect++; state.levelScores[matchState.levelIdx] += lv.points;
-    fb.style.background = "#e3f3ec"; fb.style.color = "#1a543b"; fb.textContent = `✅ 配對成功！+${lv.points} 分`;
-  } else {
-    playTone(220, 0.2, "triangle"); matchState.lives--;
-    document.getElementById("matchLives").textContent = renderHearts(matchState.lives);
-    document.getElementById("matchLivesNum").textContent = `${matchState.lives} 次`;
-    rightEl.classList.add("wrong"); setTimeout(() => rightEl.classList.remove("wrong"), 350);
-    if (matchState.lives <= 0) { matchState.locked = true; state.status = "生命值用盡"; fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)"; fb.textContent = "💔 生命值已用完！"; setTimeout(finishGame, 1100); return; }
-    fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)"; fb.textContent = `❌ 配對有誤！剩餘 ${matchState.lives} 次機會`;
-  }
-  document.getElementById("matchProgress").textContent = `${lv.name} (${matchState.matchedCount}/${matchState.pairs.length})`;
-  document.getElementById("matchScore").textContent = `${state.totalScore} 分`;
-  if (matchState.matchedCount === matchState.pairs.length) {
-    state.highestTitle = lv.passTitle;
-    if (matchState.levelIdx === MATCH_LEVELS.length - 1) { state.status = "已完成"; setTimeout(finishGame, 700); }
-    else {
-      const nextLv = MATCH_LEVELS[matchState.levelIdx + 1];
-      setTimeout(() => {
-        document.getElementById("stageBadge").textContent = `🎉 通過字詞配對${lv.name}！`;
-        document.getElementById("stageTitle").textContent = `榮獲「${lv.passTitle}」`;
-        document.getElementById("stageDesc").innerHTML = `下一關：<strong>${nextLv.name}（${nextLv.pairs} 個配對）</strong>`;
-        document.getElementById("stageNextBtn").textContent = `進入${nextLv.name}`;
-        document.getElementById("stageNextBtn").onclick = () => startMatchGame(matchState.levelIdx + 1);
-        showScreen("stageScreen");
-      }, 600);
-    }
-  }
+  shuffle(mg.match.pairs).forEach(function(p) {
+    var d = document.createElement('div'); d.className = 'match-item'; d.textContent = p.qShort; d.setAttribute('data-id', p.id);
+    d.onclick = function() {
+      if (mg.match.locked || d.classList.contains('matched')) return;
+      document.querySelectorAll('#mgMatchLeft .match-item').forEach(function(x) { x.classList.remove('selected'); });
+      d.classList.add('selected'); mg.match.selectedLeft = p;
+      mg.match.selectedLeftEl = d;
+    };
+    leftEl.appendChild(d);
+  });
+  shuffle(mg.match.pairs).forEach(function(p) {
+    var d = document.createElement('div'); d.className = 'match-item'; d.textContent = p.ans; d.setAttribute('data-id', p.id);
+    d.onclick = function() {
+      if (mg.match.locked || !mg.match.selectedLeft || d.classList.contains('matched')) return;
+      var lObj = mg.match.selectedLeft, lEl = mg.match.selectedLeftEl, fb = document.getElementById('mgMatchFeedback');
+      fb.classList.remove('hidden');
+      if (lObj.id === p.id) {
+        sessionQStats.push({ sheetName: lObj.q.sheetName || '', rowIndex: lObj.q.rowIndex || 0, correct: true });
+        lEl.classList.remove('selected'); lEl.classList.add('matched'); d.classList.add('matched');
+        mg.match.selectedLeft = null; mg.match.matchedCount++; mg.levelCorrect++; mg.totalScore += lv.points;
+        fb.style.background = '#e3f3ec'; fb.style.color = '#1a543b'; fb.textContent = '✅ 配對成功！+' + lv.points + ' 分';
+        document.getElementById('mgMatchProg').textContent = lv.name + ' (' + mg.match.matchedCount + '/' + lv.count + ')';
+        document.getElementById('mgMatchScore').textContent = mg.totalScore + ' 分';
+        if (mg.match.matchedCount === lv.count) mgAfterLevelClear();
+      } else {
+        mg.allPerfect = false;
+        sessionQStats.push({ sheetName: lObj.q.sheetName || '', rowIndex: lObj.q.rowIndex || 0, correct: false });
+        mg.match.lives--; d.classList.add('wrong'); setTimeout(function() { d.classList.remove('wrong'); }, 350);
+        document.getElementById('mgMatchLives').textContent = '❤️'.repeat(Math.max(0, mg.match.lives)) + '🖤'.repeat(Math.max(0, 5 - mg.match.lives));
+        document.getElementById('mgMatchLivesNum').textContent = mg.match.lives + ' 次';
+        if (mg.match.lives <= 0) {
+          mg.match.locked = true;
+          setTimeout(function() { mgFinishGame('💔 生命值用盡', '挑戰結束', '目前得分：' + mg.totalScore + ' 分'); }, 600);
+        } else {
+          fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)'; fb.textContent = '❌ 配對有誤！剩餘 ' + mg.match.lives + ' 條生命值';
+        }
+      }
+    };
+    rightEl.appendChild(d);
+  });
+  showView('mgMatchView');
 }
 
 // 3. 水墨翻牌
-function coverMismatchedCards() {
-  if (!flipState.lock || flipState.flipped.length !== 2) return;
-  clearTimeout(flipState.mismatchTimer); clearInterval(flipState.mismatchCountdown);
-  if (flipState.gameOverPending) { flipState.gameOverPending = false; flipState.lock = false; finishGame(); return; }
-  const [a, b] = flipState.flipped; a.el.classList.remove("flipped"); b.el.classList.remove("flipped");
-  flipState.flipped = []; flipState.lock = false;
-  document.getElementById("flipFeedback").style.display = "none";
-  document.getElementById("flipCoverBtn").style.display = "none";
-}
-
-function startFlipGame(levelIdx = 0) {
-  clearTimeout(flipState.mismatchTimer); clearInterval(flipState.mismatchCountdown);
-  const lv = FLIP_LEVELS[levelIdx]; const chosen = [];
-  for (let i = 0; i < lv.pairs; i++) {
-    if (state.poolCursor >= state.pool.length) { state.pool = shuffle(state.pool); state.poolCursor = 0; }
-    chosen.push(state.pool[state.poolCursor++]);
-  }
-  let deck = [];
-  chosen.forEach((c, idx) => {
-    deck.push({ pairId: idx, text: getShortTerm(c), kind: "詞" });
-    deck.push({ pairId: idx, text: c.options[c.ans], kind: "譯" });
+function mgStartFlipLevel(idx) {
+  mg.levelIdx = idx; clearTimeout(mg.flip.mismatchTimer);
+  var lv = MG_UNIFIED_LEVELS[idx];
+  var picked = getLevelQuestions(lv);
+  var deck = [];
+  picked.forEach(function(q, i) {
+    deck.push({ pairId: i, kind: 'Q', q: q, text: String(q.question || '').trim() });
+    deck.push({ pairId: i, kind: 'A', q: q, text: String(getAnsText(q) || '').trim() });
   });
-  flipState = { levelIdx, cards: shuffle(deck), flipped: [], matchedPairs: 0, moves: 0, totalPairs: lv.pairs, lives: MAX_LIVES, lock: false, gameOverPending: false, mismatchTimer: null, mismatchCountdown: null };
-  state.levelReached = `水墨翻牌・${lv.name}`;
-  document.getElementById("flipProgress").textContent = `${lv.name} (0/${lv.pairs})`;
-  document.getElementById("flipLives").textContent = renderHearts(flipState.lives);
-  document.getElementById("flipScore").textContent = `${state.totalScore} 分`;
-  document.getElementById("flipMoves").textContent = "0 步";
-  document.getElementById("flipFeedback").style.display = "none";
-  document.getElementById("flipCoverBtn").style.display = "none";
-  const grid = document.getElementById("flipGrid"); grid.innerHTML = "";
-  flipState.cards.forEach(c => {
-    const card = document.createElement("div"); card.className = "flip-card";
-    card.innerHTML = `<div class="flip-inner"><div class="flip-front">墨</div><div class="flip-back">${c.text}</div></div>`;
-    card.onclick = () => onFlipCard(card, c);
-    grid.appendChild(card);
-  });
-  showScreen("flipScreen");
-}
-
-function onFlipCard(cardEl, cardData) {
-  if (flipState.lock) { coverMismatchedCards(); return; }
-  if (cardEl.classList.contains("flipped") || cardEl.classList.contains("matched")) return;
-  playTone(500, 0.06); cardEl.classList.add("flipped");
-  flipState.flipped.push({ el: cardEl, data: cardData });
-  if (flipState.flipped.length === 2) {
-    flipState.moves++; document.getElementById("flipMoves").textContent = `${flipState.moves} 步`;
-    const [a, b] = flipState.flipped, lv = FLIP_LEVELS[flipState.levelIdx];
-    if (a.data.pairId === b.data.pairId && a.data.kind !== b.data.kind) {
-      playTone(740, 0.14); a.el.classList.add("matched"); b.el.classList.add("matched");
-      flipState.matchedPairs++; state.totalCorrect++; state.totalScore += lv.points; state.levelScores[flipState.levelIdx] += lv.points;
-      flipState.flipped = [];
-      document.getElementById("flipProgress").textContent = `${lv.name} (${flipState.matchedPairs}/${flipState.totalPairs})`;
-      document.getElementById("flipScore").textContent = `${state.totalScore} 分`;
-      if (flipState.matchedPairs === flipState.totalPairs) {
-        state.highestTitle = lv.passTitle;
-        if (flipState.levelIdx === FLIP_LEVELS.length - 1) { state.status = "已完成"; setTimeout(finishGame, 700); }
-        else {
-          const nextLv = FLIP_LEVELS[flipState.levelIdx + 1];
-          setTimeout(() => {
-            document.getElementById("stageBadge").textContent = `🎉 通過水墨翻牌${lv.name}！`;
-            document.getElementById("stageTitle").textContent = `榮獲「${lv.passTitle}」`;
-            document.getElementById("stageDesc").innerHTML = `下一關：<strong>${nextLv.name}（${nextLv.cards} 張牌）</strong>`;
-            document.getElementById("stageNextBtn").textContent = `進入${nextLv.name}`;
-            document.getElementById("stageNextBtn").onclick = () => startFlipGame(flipState.levelIdx + 1);
-            showScreen("stageScreen");
-          }, 600);
+  mg.flip = { flipped: [], matchedPairs: 0, totalPairs: lv.count, moves: 0, lives: 5, lock: false, mismatchTimer: null };
+  document.getElementById('mgFlipProg').textContent = lv.name + ' (0/' + lv.count + ')';
+  document.getElementById('mgFlipLives').textContent = '❤️❤️❤️❤️❤️';
+  document.getElementById('mgFlipScore').textContent = mg.totalScore + ' 分';
+  document.getElementById('mgFlipMoves').textContent = '0 步';
+  document.getElementById('mgFlipFeedback').classList.add('hidden');
+  document.getElementById('mgFlipCoverBtn').classList.add('hidden');
+  var grid = document.getElementById('mgFlipGrid'); grid.innerHTML = '';
+  shuffle(deck).forEach(function(c) {
+    var card = document.createElement('div'); card.className = 'flip-card';
+    card.innerHTML = '<div class="flip-inner"><div class="flip-front">墨</div><div class="flip-back">' + c.text + '</div></div>';
+    card.onclick = function() {
+      if (mg.flip.lock) { mgCoverMismatch(); return; }
+      if (card.classList.contains('flipped') || card.classList.contains('matched')) return;
+      card.classList.add('flipped');
+      mg.flip.flipped.push({ el: card, data: c });
+      if (mg.flip.flipped.length === 2) {
+        mg.flip.moves++; document.getElementById('mgFlipMoves').textContent = mg.flip.moves + ' 步';
+        var a = mg.flip.flipped[0], b = mg.flip.flipped[1];
+        var fb = document.getElementById('mgFlipFeedback'); fb.classList.remove('hidden');
+        if (a.data.pairId === b.data.pairId && a.data.kind !== b.data.kind) {
+          sessionQStats.push({ sheetName: a.data.q.sheetName || '', rowIndex: a.data.q.rowIndex || 0, correct: true });
+          a.el.classList.add('matched'); b.el.classList.add('matched');
+          mg.flip.flipped = []; mg.flip.matchedPairs++; mg.levelCorrect++; mg.totalScore += lv.points;
+          fb.style.background = '#e3f3ec'; fb.style.color = '#1a543b'; fb.textContent = '✅ 配對成功！+' + lv.points + ' 分';
+          document.getElementById('mgFlipProg').textContent = lv.name + ' (' + mg.flip.matchedPairs + '/' + lv.count + ')';
+          document.getElementById('mgFlipScore').textContent = mg.totalScore + ' 分';
+          if (mg.flip.matchedPairs === lv.count) setTimeout(mgAfterLevelClear, 450);
+        } else {
+          mg.allPerfect = false;
+          mg.flip.lives--; mg.flip.lock = true;
+          document.getElementById('mgFlipLives').textContent = '❤️'.repeat(Math.max(0, mg.flip.lives)) + '🖤'.repeat(Math.max(0, 5 - mg.flip.lives));
+          if (mg.flip.lives <= 0) {
+            fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)'; fb.textContent = '💔 生命值用盡！';
+            setTimeout(function() { mgFinishGame('💔 生命值用盡', '挑戰結束', '目前得分：' + mg.totalScore + ' 分'); }, 900);
+          } else {
+            fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)'; fb.textContent = '❌ 配對錯誤！剩餘 ' + mg.flip.lives + ' 條生命';
+            document.getElementById('mgFlipCoverBtn').classList.remove('hidden');
+            mg.flip.mismatchTimer = setTimeout(mgCoverMismatch, 2200);
+          }
         }
       }
-    } else {
-      playTone(220, 0.2, "triangle"); flipState.lives--;
-      document.getElementById("flipLives").textContent = renderHearts(flipState.lives);
-      flipState.lock = true;
-      const fb = document.getElementById("flipFeedback"), coverBtn = document.getElementById("flipCoverBtn");
-      fb.style.display = "block"; fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
-      if (flipState.lives <= 0) {
-        state.status = "生命值用盡"; flipState.gameOverPending = true;
-        fb.textContent = "💔 生命值已用完！"; coverBtn.textContent = "立即查看結算"; coverBtn.style.display = "block";
-        flipState.mismatchTimer = setTimeout(coverMismatchedCards, 1800); return;
-      }
-      let remainSec = 20;
-      coverBtn.textContent = "按一下立即蓋回牌面"; coverBtn.style.display = "block";
-      fb.textContent = `❌ 配對錯誤！剩餘 ${flipState.lives} 條生命（${remainSec} 秒後自動蓋上）`;
-      flipState.mismatchCountdown = setInterval(() => { remainSec--; if (remainSec > 0) fb.textContent = `❌ 配對錯誤！剩餘 ${flipState.lives} 條生命（${remainSec} 秒後自動蓋上）`; }, 1000);
-      flipState.mismatchTimer = setTimeout(coverMismatchedCards, 20000);
-    }
+    };
+    grid.appendChild(card);
+  });
+  showView('mgFlipView');
+}
+function mgCoverMismatch() {
+  if (!mg.flip.lock || mg.flip.flipped.length !== 2) return;
+  clearTimeout(mg.flip.mismatchTimer);
+  mg.flip.flipped[0].el.classList.remove('flipped');
+  mg.flip.flipped[1].el.classList.remove('flipped');
+  mg.flip.flipped = []; mg.flip.lock = false;
+  document.getElementById('mgFlipFeedback').classList.add('hidden');
+  document.getElementById('mgFlipCoverBtn').classList.add('hidden');
+}
+
+// 4. 限時疾答
+function mgStartSpeedLevel(idx) {
+  mg.levelIdx = idx; mg.qIdx = 0; mg.levelCorrect = 0;
+  mg.currentQs = getLevelQuestions(MG_UNIFIED_LEVELS[idx]);
+  showView('mgSpeedView'); mgRenderSpeed();
+}
+function mgRenderSpeed() {
+  clearInterval(mg.timer); mg.answered = false;
+  var lv = MG_UNIFIED_LEVELS[mg.levelIdx], q = mg.currentQs[mg.qIdx];
+  var correct = getAnsText(q), wrongs = getWrongTexts(q);
+  var isTrue = Math.random() < 0.5 || !wrongs.length;
+  var shown = isTrue ? correct : wrongs[Math.floor(Math.random() * wrongs.length)];
+  mg.speed = { isTrue: isTrue, correctAns: correct, shownAns: shown, q: q };
+  document.getElementById('mgSpeedLevel').textContent = lv.name;
+  document.getElementById('mgSpeedProg').textContent = (mg.qIdx + 1) + '/' + lv.count;
+  document.getElementById('mgSpeedTime').textContent = lv.time + ' 秒';
+  document.getElementById('mgSpeedScore').textContent = mg.totalScore + ' 分';
+  document.getElementById('mgSpeedCard').innerHTML = '<span class="topic-tag">' + q.passage + '</span><div>' + String(q.question || '').trim() + '</div><div style="color:var(--jade); margin-top:6px;">答案是：「' + shown + '」？</div>';
+  document.getElementById('mgSpeedFeedback').classList.add('hidden');
+  document.getElementById('mgSpeedTrueBtn').disabled = false;
+  document.getElementById('mgSpeedFalseBtn').disabled = false;
+  mgStartCountdown('mgSpeedTimerBar', 'mgSpeedTimerText', lv.time, function() { if (!mg.answered) mgAnswerSpeed(null); });
+}
+function mgAnswerSpeed(choice) {
+  if (mg.answered) return; mg.answered = true; clearInterval(mg.timer);
+  document.getElementById('mgSpeedTrueBtn').disabled = true; document.getElementById('mgSpeedFalseBtn').disabled = true;
+  var lv = MG_UNIFIED_LEVELS[mg.levelIdx], fb = document.getElementById('mgSpeedFeedback'); fb.classList.remove('hidden');
+  var ok = (choice === mg.speed.isTrue);
+  sessionQStats.push({ sheetName: mg.speed.q.sheetName || '', rowIndex: mg.speed.q.rowIndex || 0, correct: ok });
+  if (ok) {
+    mg.levelCorrect++; mg.totalScore += lv.points;
+    fb.style.background = '#e3f3ec'; fb.style.color = '#1a543b'; fb.textContent = '✅ 判斷正確！+' + lv.points + ' 分';
+  } else {
+    mg.allPerfect = false;
+    fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)'; fb.textContent = (choice === null ? '⏰ 時間到！' : '❌ 判斷錯誤！') + '正確答案：' + mg.speed.correctAns;
   }
+  document.getElementById('mgSpeedScore').textContent = mg.totalScore + ' 分';
+  setTimeout(function() {
+    mg.qIdx++;
+    if (mg.qIdx < lv.count) mgRenderSpeed();
+    else if (mg.levelCorrect >= lv.pass) mgAfterLevelClear();
+    else mgFinishGame('挑戰結束', '止步於 ' + lv.name, '本級答對 ' + mg.levelCorrect + '/' + lv.count + ' 題｜總分：' + mg.totalScore);
+  }, 900);
+}
+
+// 5. 詞海尋蹤
+function mgStartGridLevel(idx) {
+  mg.levelIdx = idx; mg.qIdx = 0; mg.levelCorrect = 0; mg.grid.lives = 5;
+  document.getElementById('mgGridLives').textContent = '❤️❤️❤️❤️❤️';
+  showView('mgGridView'); mgRenderGrid();
+}
+function mgRenderGrid() {
+  clearInterval(mg.timer); mg.answered = false;
+  var lv = MG_UNIFIED_LEVELS[mg.levelIdx], n = lv.gridSize, total = n * n;
+  var baseQs = getLevelQuestions(lv);
+  var items = [];
+  for (var k = 0; k < total; k++) items.push(baseQs[k % baseQs.length]);
+  var wrongIdx = Math.floor(Math.random() * total);
+  var prevLives = (mg.grid && typeof mg.grid.lives === 'number') ? mg.grid.lives : 5;
+  mg.grid = { wrongIdx: wrongIdx, q: items[wrongIdx], correctAns: getAnsText(items[wrongIdx]), lives: prevLives };
+  document.getElementById('mgGridLives').textContent = '❤️'.repeat(Math.max(0, prevLives)) + '🖤'.repeat(Math.max(0, 5 - prevLives));
+  document.getElementById('mgGridLevel').textContent = lv.name + ' (' + n + '×' + n + ')';
+  document.getElementById('mgGridProg').textContent = (mg.qIdx + 1) + '/' + lv.count;
+  document.getElementById('mgGridScore').textContent = mg.totalScore + ' 分';
+  document.getElementById('mgGridFeedback').classList.add('hidden');
+
+  var board = document.getElementById('mgGridBoard');
+  board.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
+  board.innerHTML = '';
+  items.forEach(function(q, i) {
+    var cell = document.createElement('div'); cell.className = 'grid-cell';
+    var ans = getAnsText(q);
+    if (i === wrongIdx) {
+      var wrongs = getWrongTexts(q);
+      if (wrongs.length) ans = wrongs[Math.floor(Math.random() * wrongs.length)];
+    }
+    cell.innerHTML = '<div class="gc-term">' + String(q.question || '').trim() + '</div><div class="gc-meaning">' + String(ans || '').trim() + '</div>';
+    cell.onclick = function() { mgPickGrid(cell, i); };
+    board.appendChild(cell);
+  });
+  mgStartCountdown('mgGridTimerBar', 'mgGridTimerText', 25, function() { if (!mg.answered) mgPickGrid(null, -1); });
+}
+function mgPickGrid(cell, i) {
+  if (mg.answered) return; mg.answered = true; clearInterval(mg.timer);
+  var lv = MG_UNIFIED_LEVELS[mg.levelIdx], fb = document.getElementById('mgGridFeedback'); fb.classList.remove('hidden');
+  var cells = document.querySelectorAll('#mgGridBoard .grid-cell');
+  if (cells[mg.grid.wrongIdx]) cells[mg.grid.wrongIdx].classList.add('correct');
+  var ok = (i === mg.grid.wrongIdx);
+  sessionQStats.push({ sheetName: mg.grid.q.sheetName || '', rowIndex: mg.grid.q.rowIndex || 0, correct: ok });
+  if (ok) {
+    mg.levelCorrect++; mg.totalScore += lv.points;
+    fb.style.background = '#e3f3ec'; fb.style.color = '#1a543b'; fb.textContent = '✅ 眼明手快！+' + lv.points + ' 分';
+  } else {
+    mg.allPerfect = false; mg.grid.lives--;
+    if (cell) cell.classList.add('wrong');
+    document.getElementById('mgGridLives').textContent = '❤️'.repeat(Math.max(0, mg.grid.lives)) + '🖤'.repeat(Math.max(0, 5 - mg.grid.lives));
+    if (mg.grid.lives <= 0) {
+      document.getElementById('mgGridScore').textContent = mg.totalScore + ' 分';
+      setTimeout(function() { mgFinishGame('💔 生命值用盡', '挑戰結束', '止步於 ' + lv.name + '｜得分：' + mg.totalScore + ' 分'); }, 900);
+      return;
+    }
+    fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)'; fb.textContent = (i === -1 ? '⏰ 時間到！' : '❌ 找錯了！') + '剩餘 ' + mg.grid.lives + ' 條生命';
+  }
+  document.getElementById('mgGridScore').textContent = mg.totalScore + ' 分';
+  setTimeout(function() {
+    mg.qIdx++;
+    if (mg.qIdx < lv.count) mgRenderGrid();
+    else mgAfterLevelClear();
+  }, 1050);
+}
+
+// 7. 詩句填空
+function mgStartClozeLevel(idx) {
+  mg.levelIdx = idx; mg.qIdx = 0; mg.levelCorrect = 0;
+  mg.currentQs = getLevelQuestions(MG_UNIFIED_LEVELS[idx]);
+  showView('mgClozeView'); mgRenderCloze();
+}
+function mgRenderCloze() {
+  clearInterval(mg.timer); mg.answered = false;
+  var lv = MG_UNIFIED_LEVELS[mg.levelIdx], q = mg.currentQs[mg.qIdx];
+  var correct = getAnsText(q); mg.cloze = { correctAns: correct };
+  document.getElementById('mgClozeLevel').textContent = lv.name;
+  document.getElementById('mgClozeProg').textContent = (mg.qIdx + 1) + '/' + lv.count;
+  document.getElementById('mgClozeTime').textContent = lv.time + ' 秒';
+  document.getElementById('mgClozeScore').textContent = mg.totalScore + ' 分';
+  document.getElementById('mgClozeCard').innerHTML = '<span class="topic-tag">' + q.passage + '</span><div>' + q.question + '<br><span class="cloze-blank" id="mgClozeBlank">？</span></div>';
+  document.getElementById('mgClozeFeedback').classList.add('hidden');
+  var opts = document.getElementById('mgClozeOptions'); opts.innerHTML = '';
+  shuffle((q.options || []).map(function(t) { return { text: t, ok: t === correct }; })).forEach(function(opt) {
+    var btn = document.createElement('button'); btn.className = 'opt-btn'; btn.style.textAlign = 'center'; btn.textContent = opt.text;
+    btn.onclick = function() {
+      if (mg.answered) return; mg.answered = true; clearInterval(mg.timer);
+      sessionQStats.push({ sheetName: q.sheetName || '', rowIndex: q.rowIndex || 0, correct: opt.ok });
+      document.getElementById('mgClozeBlank').textContent = opt.text;
+      document.querySelectorAll('#mgClozeOptions .opt-btn').forEach(function(b) { b.disabled = true; if (b.textContent === correct) b.classList.add('correct'); });
+      var fb = document.getElementById('mgClozeFeedback'); fb.classList.remove('hidden');
+      if (opt.ok) {
+        mg.levelCorrect++; mg.totalScore += lv.points;
+        fb.style.background = '#e3f3ec'; fb.style.color = '#1a543b'; fb.textContent = '✅ 填空正確！+' + lv.points + ' 分';
+      } else {
+        mg.allPerfect = false; btn.classList.add('wrong');
+        fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)'; fb.textContent = '❌ 填空有誤！正解：' + correct;
+      }
+      document.getElementById('mgClozeScore').textContent = mg.totalScore + ' 分';
+      setTimeout(function() {
+        mg.qIdx++;
+        if (mg.qIdx < lv.count) mgRenderCloze();
+        else mgAfterLevelClear();
+      }, 950);
+    };
+    opts.appendChild(btn);
+  });
+  mgStartCountdown('mgClozeTimerBar', 'mgClozeTimerText', lv.time, function() {
+    if (mg.answered) return; mg.answered = true; mg.allPerfect = false;
+    sessionQStats.push({ sheetName: q.sheetName || '', rowIndex: q.rowIndex || 0, correct: false });
+    document.getElementById('mgClozeBlank').textContent = correct;
+    var fb = document.getElementById('mgClozeFeedback'); fb.classList.remove('hidden'); fb.style.background = '#fdecea'; fb.style.color = 'var(--accent-dark)'; fb.textContent = '⏰ 時間到！正解：' + correct;
+    setTimeout(function() {
+      mg.qIdx++;
+      if (mg.qIdx < lv.count) mgRenderCloze();
+      else mgAfterLevelClear();
+    }, 950);
+  });
 }
