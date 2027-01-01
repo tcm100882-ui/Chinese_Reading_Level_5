@@ -7,6 +7,7 @@ var curAvatar = {
 
 var shopState = {
   activeCat: 'eye',
+  activeRarity: 'all',
   previewEquipped: null,
   selectedItemId: null
 };
@@ -30,151 +31,127 @@ function buildAvatarSvg(av) {
   var skin = av.skin || '#f5cfa0';
   var eq = av.equipped || {};
 
-  // 服式顏色與樣式
-  var bodyColor = '#d8cfc0';
-  var trimColor = '#fffdf8';
-  if (eq.outfit === 'outfit_qing')   { bodyColor = '#3f6f68'; trimColor = '#e6f2ef'; }
-  if (eq.outfit === 'outfit_ink')    { bodyColor = '#2c2f33'; trimColor = '#d9cfbe'; }
-  if (eq.outfit === 'outfit_hood')   { bodyColor = '#4a607a'; trimColor = '#ffffff'; }
-  if (eq.outfit === 'outfit_lotus')  { bodyColor = '#d98a9a'; trimColor = '#fff0f3'; }
-  if (eq.outfit === 'outfit_indigo') { bodyColor = '#2d4b73'; trimColor = '#d4e2f4'; }
-  if (eq.outfit === 'outfit_purple') { bodyColor = '#6b4e8e'; trimColor = '#f2e8ff'; }
-  if (eq.outfit === 'outfit_red')    { bodyColor = '#8c2f27'; trimColor = '#f8e5b5'; }
-  if (eq.outfit === 'outfit_armor')  { bodyColor = '#3d3f44'; trimColor = '#c6922c'; }
-  if (eq.outfit === 'outfit_jade')   { bodyColor = '#266b43'; trimColor = '#f8e5b5'; }
-  if (eq.outfit === 'outfit_gold')   { bodyColor = '#c6922c'; trimColor = '#8c2f27'; }
+  // 傳說背景光暈
+  var auraSvg = '';
+  if (eq.outfit === 'outfit_gold' || eq.head === 'head_crown' || eq.head === 'head_phoenix') {
+    auraSvg = '<circle class="legend-aura" cx="65" cy="70" r="56" fill="none" stroke="#f1c40f" stroke-width="2.5" stroke-dasharray="6 4" opacity="0.75"/>';
+  }
 
-  // 面型
-  var faceRx = 26, faceRy = 26;
-  var faceExtra = '';
-  if (eq.face === 'face_oval')    { faceRx = 23; faceRy = 27; }
-  if (eq.face === 'face_round')   { faceRx = 29; faceRy = 26; }
-  if (eq.face === 'face_square')  { faceRx = 27; faceRy = 26; faceExtra += '<rect x="39" y="42" width="52" height="36" rx="10" fill="' + skin + '" stroke="#23201b" stroke-width="1.5"/>'; }
-  if (eq.face === 'face_sharp')   { faceRx = 22; faceRy = 28; }
-  if (eq.face === 'face_blush')   { faceExtra += '<ellipse cx="48" cy="63" rx="6" ry="3.5" fill="#f29cb0" opacity="0.65"/><ellipse cx="82" cy="63" rx="6" ry="3.5" fill="#f29cb0" opacity="0.65"/>'; }
-  if (eq.face === 'face_peach')   { faceExtra += '<ellipse cx="47" cy="62" rx="7" ry="4" fill="#e86f7c" opacity="0.55"/><ellipse cx="83" cy="62" rx="7" ry="4" fill="#e86f7c" opacity="0.55"/>'; }
-  if (eq.face === 'face_freckle') { faceExtra += '<circle cx="48" cy="61" r="1.2" fill="#9c6b43"/><circle cx="52" cy="63" r="1.1" fill="#9c6b43"/><circle cx="78" cy="63" r="1.1" fill="#9c6b43"/><circle cx="82" cy="61" r="1.2" fill="#9c6b43"/>'; }
-  if (eq.face === 'face_mark')    { faceExtra += '<path d="M65 37 L68 42 L65 46 L62 42 Z" fill="#c93b2b"/>'; }
-  if (eq.face === 'face_jade')    { faceExtra += '<ellipse cx="65" cy="56" rx="' + (faceRx+2) + '" ry="28" fill="none" stroke="#9be3c8" stroke-width="2" opacity="0.7"/>'; }
-  if (eq.face === 'face_glow')    { faceExtra += '<circle cx="65" cy="56" r="34" fill="none" stroke="#f5d061" stroke-width="2.5" stroke-dasharray="4 3" opacity="0.85"/>'; }
+  // 服式
+  var bodyColor = '#d8cfc0', trimColor = '#fffdf8', outfitExtra = '';
+  if (eq.outfit === 'outfit_qing')   { bodyColor = '#3f6f68'; trimColor = '#e6f2ef'; outfitExtra = '<rect x="52" y="122" width="26" height="5" rx="2" fill="#8c6239"/>'; }
+  if (eq.outfit === 'outfit_ink')    { bodyColor = '#2c2f33'; trimColor = '#d9cfbe'; outfitExtra = '<rect x="50" y="122" width="30" height="5" rx="2" fill="#d9cfbe"/><circle cx="65" cy="124.5" r="3" fill="#8c2f27"/>'; }
+  if (eq.outfit === 'outfit_hood')   { bodyColor = '#4a607a'; trimColor = '#fff'; outfitExtra = '<line x1="58" y1="96" x2="58" y2="114" stroke="#fff" stroke-width="2"/><line x1="72" y1="96" x2="72" y2="114" stroke="#fff" stroke-width="2"/>'; }
+  if (eq.outfit === 'outfit_lotus')  { bodyColor = '#d98a9a'; trimColor = '#fff0f3'; outfitExtra = '<path d="M44 120 Q65 130 86 120" fill="none" stroke="#f8e5b5" stroke-width="3.5"/>'; }
+  if (eq.outfit === 'outfit_indigo') { bodyColor = '#2d4b73'; trimColor = '#d4e2f4'; outfitExtra = '<circle cx="48" cy="128" r="6" fill="none" stroke="#d4e2f4" stroke-width="1.2" stroke-dasharray="3 2"/><circle cx="82" cy="128" r="6" fill="none" stroke="#d4e2f4" stroke-width="1.2" stroke-dasharray="3 2"/>'; }
+  if (eq.outfit === 'outfit_purple') { bodyColor = '#6b4e8e'; trimColor = '#f2e8ff'; outfitExtra = '<path d="M36 96 L24 144 L36 144 Z M94 96 L106 144 L94 144 Z" fill="#9b72cf" opacity="0.8"/>'; }
+  if (eq.outfit === 'outfit_red')    { bodyColor = '#8c2f27'; trimColor = '#f8e5b5'; outfitExtra = '<rect x="53" y="106" width="24" height="14" rx="2" fill="#c6922c" stroke="#f8e5b5" stroke-width="1"/><rect x="44" y="124" width="42" height="5" fill="#f8e5b5"/>'; }
+  if (eq.outfit === 'outfit_armor')  { bodyColor = '#3d3f44'; trimColor = '#c6922c'; outfitExtra = '<path d="M30 100 L44 90 L44 108 Z M100 100 L86 90 L86 108 Z" fill="#5a5f66" stroke="#c6922c" stroke-width="1.5"/><circle cx="65" cy="116" r="7" fill="#c6922c" stroke="#23201b" stroke-width="1"/>'; }
+  if (eq.outfit === 'outfit_jade')   { bodyColor = '#266b43'; trimColor = '#f8e5b5'; outfitExtra = '<rect x="52" y="105" width="26" height="15" rx="2" fill="#f1c40f" stroke="#8c2f27" stroke-width="1"/><rect x="42" y="125" width="46" height="5" fill="#f1c40f"/>'; }
+  if (eq.outfit === 'outfit_gold')   { bodyColor = '#c6922c'; trimColor = '#8c2f27'; outfitExtra = '<path d="M32 98 L20 146 L36 146 Z M98 98 L110 146 L94 146 Z" fill="#8c2f27"/><rect x="51" y="105" width="28" height="16" rx="2" fill="#8c2f27" stroke="#f8e5b5" stroke-width="1.5"/><circle cx="65" cy="113" r="4" fill="#f1c40f"/>'; }
 
-  // 耳型
-  var earL = 65 - faceRx, earR = 65 + faceRx;
-  var earSvg = '<circle cx="' + earL + '" cy="56" r="3.5" fill="' + skin + '"/><circle cx="' + earR + '" cy="56" r="3.5" fill="' + skin + '"/>';
-  if (eq.ear === 'ear_jade')   earSvg = '<circle cx="' + earL + '" cy="58" r="5.5" fill="' + skin + '" stroke="#23201b" stroke-width="1"/><circle cx="' + earR + '" cy="58" r="5.5" fill="' + skin + '" stroke="#23201b" stroke-width="1"/>';
-  if (eq.ear === 'ear_point')  earSvg = '<polygon points="' + (earL+2) + ',52 ' + (earL-9) + ',47 ' + (earL+2) + ',60" fill="' + skin + '" stroke="#23201b" stroke-width="1"/><polygon points="' + (earR-2) + ',52 ' + (earR+9) + ',47 ' + (earR-2) + ',60" fill="' + skin + '" stroke="#23201b" stroke-width="1"/>';
-  if (eq.ear === 'ear_stud')   earSvg += '<circle cx="' + earL + '" cy="60" r="2.6" fill="#fffdf8" stroke="#999" stroke-width="0.8"/><circle cx="' + earR + '" cy="60" r="2.6" fill="#fffdf8" stroke="#999" stroke-width="0.8"/>';
-  if (eq.ear === 'ear_gold')   earSvg += '<circle cx="' + earL + '" cy="63" r="4" fill="none" stroke="#d9a536" stroke-width="2"/><circle cx="' + earR + '" cy="63" r="4" fill="none" stroke="#d9a536" stroke-width="2"/>';
-  if (eq.ear === 'ear_tassel') earSvg += '<line x1="' + earL + '" y1="59" x2="' + earL + '" y2="73" stroke="#c93b2b" stroke-width="2.5"/><line x1="' + earR + '" y1="59" x2="' + earR + '" y2="73" stroke="#c93b2b" stroke-width="2.5"/>';
-  if (eq.ear === 'ear_drop')   earSvg += '<ellipse cx="' + earL + '" cy="65" rx="2.8" ry="5" fill="#2e8b57"/><ellipse cx="' + earR + '" cy="65" rx="2.8" ry="5" fill="#2e8b57"/>';
-  if (eq.ear === 'ear_fox')    earSvg = '<polygon points="44,36 39,14 57,30" fill="#e67e22" stroke="#23201b" stroke-width="1"/><polygon points="86,36 91,14 73,30" fill="#e67e22" stroke="#23201b" stroke-width="1"/>';
-  if (eq.ear === 'ear_rabbit') earSvg = '<ellipse cx="50" cy="18" rx="6" ry="18" fill="#fff" stroke="#23201b" stroke-width="1.2"/><ellipse cx="80" cy="18" rx="6" ry="18" fill="#fff" stroke="#23201b" stroke-width="1.2"/>';
-  if (eq.ear === 'ear_wing')   earSvg = '<path d="M' + earL + ' 54 Q' + (earL-16) + ' 42 ' + (earL-12) + ' 62 Z" fill="#fffdf8" stroke="#8ab" stroke-width="1"/><path d="M' + earR + ' 54 Q' + (earR+16) + ' 42 ' + (earR+12) + ' 62 Z" fill="#fffdf8" stroke="#8ab" stroke-width="1"/>';
-  if (eq.ear === 'ear_dragon') earSvg = '<path d="M' + earL + ' 56 L' + (earL-10) + ' 44 L' + (earL-8) + ' 62 Z" fill="#c6922c" stroke="#8c2f27" stroke-width="1"/><path d="M' + earR + ' 56 L' + (earR+10) + ' 44 L' + (earR+8) + ' 62 Z" fill="#c6922c" stroke="#8c2f27" stroke-width="1"/>';
+  // 基礎臉部與耳朵
+  var earSvg = '<circle cx="39" cy="56" r="3.5" fill="' + skin + '"/><circle cx="91" cy="56" r="3.5" fill="' + skin + '"/>';
 
   // 眼睛款式
-  var eyeSvg = '<circle cx="55" cy="54" r="2.6" fill="#23201b"/><circle cx="75" cy="54" r="2.6" fill="#23201b"/>';
-  if (eq.eye === 'eye_calm')    eyeSvg = '<path d="M50 54 Q55 50 60 54 M70 54 Q75 50 80 54" stroke="#23201b" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
-  if (eq.eye === 'eye_bright')  eyeSvg = '<circle cx="55" cy="54" r="3.8" fill="#23201b"/><circle cx="56" cy="52.5" r="1.3" fill="#fff"/><circle cx="75" cy="54" r="3.8" fill="#23201b"/><circle cx="76" cy="52.5" r="1.3" fill="#fff"/>';
-  if (eq.eye === 'eye_wink')    eyeSvg = '<circle cx="55" cy="54" r="3" fill="#23201b"/><path d="M70 54 Q75 50 80 54" stroke="#23201b" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
-  if (eq.eye === 'eye_sleepy')  eyeSvg = '<path d="M50 55 L60 55 M70 55 L80 55" stroke="#23201b" stroke-width="2.4" stroke-linecap="round"/>';
-  if (eq.eye === 'eye_star')    eyeSvg = '<circle cx="55" cy="54" r="4" fill="#2c3e50"/><circle cx="55" cy="54" r="1.6" fill="#f1c40f"/><circle cx="75" cy="54" r="4" fill="#2c3e50"/><circle cx="75" cy="54" r="1.6" fill="#f1c40f"/>';
-  if (eq.eye === 'eye_sharp')   eyeSvg = '<line x1="49" y1="48" x2="60" y2="50" stroke="#23201b" stroke-width="2"/><line x1="81" y1="48" x2="70" y2="50" stroke="#23201b" stroke-width="2"/><circle cx="55" cy="54" r="2.6" fill="#23201b"/><circle cx="75" cy="54" r="2.6" fill="#23201b"/>';
-  if (eq.eye === 'eye_happy')   eyeSvg = '<path d="M50 55 Q55 48 60 55 M70 55 Q75 48 80 55" stroke="#23201b" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
-  if (eq.eye === 'eye_glasses') eyeSvg += '<circle cx="55" cy="54" r="7" fill="none" stroke="#c6922c" stroke-width="1.8"/><circle cx="75" cy="54" r="7" fill="none" stroke="#c6922c" stroke-width="1.8"/><line x1="62" y1="54" x2="68" y2="54" stroke="#c6922c" stroke-width="1.8"/>';
-  if (eq.eye === 'eye_red')     eyeSvg = '<circle cx="55" cy="54" r="3.6" fill="#8c2f27"/><circle cx="56" cy="53" r="1.1" fill="#fff"/><circle cx="75" cy="54" r="3.6" fill="#8c2f27"/><circle cx="76" cy="53" r="1.1" fill="#fff"/>';
-  if (eq.eye === 'eye_gold')    eyeSvg = '<circle cx="55" cy="54" r="3.8" fill="#d4a017"/><circle cx="55" cy="54" r="1.5" fill="#23201b"/><circle cx="75" cy="54" r="3.8" fill="#d4a017"/><circle cx="75" cy="54" r="1.5" fill="#23201b"/>';
-
-  // 鼻款式
-  var noseSvg = '';
-  if (eq.nose === 'nose_dot')   noseSvg = '<circle cx="65" cy="61" r="1.4" fill="#a67c52"/>';
-  if (eq.nose === 'nose_slim')  noseSvg = '<line x1="65" y1="56" x2="65" y2="63" stroke="#b38760" stroke-width="1.8" stroke-linecap="round"/>';
-  if (eq.nose === 'nose_round') noseSvg = '<circle cx="65" cy="61" r="2.8" fill="#e5b892" stroke="#b38760" stroke-width="0.9"/>';
-  if (eq.nose === 'nose_up')    noseSvg = '<path d="M63 62 Q65 59 67 62" fill="none" stroke="#a67c52" stroke-width="1.6"/>';
-  if (eq.nose === 'nose_high')  noseSvg = '<path d="M65 54 L67 62 L63 63" fill="none" stroke="#8f6540" stroke-width="1.6" stroke-linecap="round"/>';
-  if (eq.nose === 'nose_curve') noseSvg = '<path d="M64 56 Q67 60 63 63" fill="none" stroke="#a67c52" stroke-width="1.6"/>';
-  if (eq.nose === 'nose_blush') noseSvg = '<ellipse cx="65" cy="61" rx="3.8" ry="2.6" fill="#e06c75" opacity="0.8"/>';
-  if (eq.nose === 'nose_cat')   noseSvg = '<polygon points="62,60 68,60 65,63.5" fill="#e06c75"/>';
-  if (eq.nose === 'nose_band')  noseSvg = '<rect x="59" y="58" width="12" height="4.5" rx="1.5" fill="#f5deb3" stroke="#b38760" stroke-width="0.8"/>';
-  if (eq.nose === 'nose_jade')  noseSvg = '<circle cx="65" cy="61" r="2.4" fill="#88d8b0" stroke="#2e5a5c" stroke-width="0.8"/>';
+  var eyeSvg = '<circle cx="55" cy="54" r="2.8" fill="#23201b"/><circle cx="75" cy="54" r="2.8" fill="#23201b"/>';
+  if (eq.eye === 'eye_calm') {
+    eyeSvg = '<path d="M47 54 Q55 48 63 54 Q55 57 47 54 Z" fill="#fff"/><path d="M47 54 Q55 48 63 54" stroke="#23201b" stroke-width="2" fill="none"/><circle cx="55" cy="53.5" r="2.8" fill="#23201b"/>'
+           + '<path d="M67 54 Q75 48 83 54 Q75 57 67 54 Z" fill="#fff"/><path d="M67 54 Q75 48 83 54" stroke="#23201b" stroke-width="2" fill="none"/><circle cx="75" cy="53.5" r="2.8" fill="#23201b"/>';
+  }
+  if (eq.eye === 'eye_peach') {
+    eyeSvg = '<ellipse cx="55" cy="54" rx="7" ry="4.5" fill="#fff" stroke="#23201b" stroke-width="1.5"/><circle cx="55" cy="54" r="3.4" fill="#3b5998"/><circle cx="56" cy="52.5" r="1.3" fill="#fff"/><path d="M47 52 L44 49 M83 52 L86 49" stroke="#23201b" stroke-width="1.8"/>'
+           + '<ellipse cx="75" cy="54" rx="7" ry="4.5" fill="#fff" stroke="#23201b" stroke-width="1.5"/><circle cx="75" cy="54" r="3.4" fill="#3b5998"/><circle cx="76" cy="52.5" r="1.3" fill="#fff"/>';
+  }
+  if (eq.eye === 'eye_wink') {
+    eyeSvg = '<ellipse cx="55" cy="54" rx="6.5" ry="4.5" fill="#fff" stroke="#23201b" stroke-width="1.4"/><circle cx="55" cy="54" r="3.2" fill="#23201b"/><circle cx="56" cy="52.5" r="1.2" fill="#fff"/>'
+           + '<path d="M69 55 Q75 48 81 55" stroke="#23201b" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="78" cy="60" rx="4" ry="2" fill="#f29cb0" opacity="0.7"/>';
+  }
+  if (eq.eye === 'eye_star') {
+    eyeSvg = '<ellipse cx="55" cy="54" rx="6.5" ry="5" fill="#1e293b" stroke="#23201b" stroke-width="1.2"/><polygon points="55,50 56.2,53 59.5,53 56.8,55 57.8,58 55,56.2 52.2,58 53.2,55 50.5,53 53.8,53" fill="#fde047"/>'
+           + '<ellipse cx="75" cy="54" rx="6.5" ry="5" fill="#1e293b" stroke="#23201b" stroke-width="1.2"/><polygon points="75,50 76.2,53 79.5,53 76.8,55 77.8,58 75,56.2 72.2,58 73.2,55 70.5,53 73.8,53" fill="#fde047"/>';
+  }
+  if (eq.eye === 'eye_sharp') {
+    eyeSvg = '<path d="M46 47 L62 50" stroke="#23201b" stroke-width="3" stroke-linecap="round"/><path d="M84 47 L68 50" stroke="#23201b" stroke-width="3" stroke-linecap="round"/>'
+           + '<rect x="49" y="51" width="12" height="5" rx="1.5" fill="#fff" stroke="#23201b" stroke-width="1.2"/><circle cx="55" cy="53.5" r="2.2" fill="#23201b"/>'
+           + '<rect x="69" y="51" width="12" height="5" rx="1.5" fill="#fff" stroke="#23201b" stroke-width="1.2"/><circle cx="75" cy="53.5" r="2.2" fill="#23201b"/>';
+  }
+  if (eq.eye === 'eye_glasses') {
+    eyeSvg += '<circle cx="55" cy="54" r="8" fill="#ffffff" fill-opacity="0.25" stroke="#c6922c" stroke-width="2"/><circle cx="75" cy="54" r="8" fill="#ffffff" fill-opacity="0.25" stroke="#c6922c" stroke-width="2"/><line x1="63" y1="54" x2="67" y2="54" stroke="#c6922c" stroke-width="2"/>';
+  }
+  if (eq.eye === 'eye_sunglasses') {
+    eyeSvg = '<polygon points="44,48 63,48 61,59 46,59" fill="#18181b" stroke="#23201b" stroke-width="1.5"/>'
+           + '<polygon points="67,48 86,48 84,59 69,59" fill="#18181b" stroke="#23201b" stroke-width="1.5"/>'
+           + '<line x1="63" y1="51" x2="67" y2="51" stroke="#18181b" stroke-width="2.5"/>'
+           + '<line x1="48" y1="50" x2="54" y2="56" stroke="#fff" stroke-width="1.6" opacity="0.5"/>'
+           + '<line x1="71" y1="50" x2="77" y2="56" stroke="#fff" stroke-width="1.6" opacity="0.5"/>';
+  }
+  if (eq.eye === 'eye_monocle') {
+    eyeSvg += '<circle cx="75" cy="54" r="8.5" fill="#e0f2fe" fill-opacity="0.35" stroke="#d9a536" stroke-width="2.2"/><path d="M83 56 Q88 68 82 78" fill="none" stroke="#d9a536" stroke-width="1.5"/>';
+  }
+  if (eq.eye === 'eye_red') {
+    eyeSvg = '<ellipse cx="55" cy="54" rx="7" ry="5" fill="#fff" stroke="#23201b" stroke-width="1.2"/><circle cx="55" cy="54" r="4.5" fill="#b91c1c"/><circle cx="55" cy="54" r="1.8" fill="#18181b"/><circle cx="55" cy="50.5" r="0.9" fill="#18181b"/>'
+           + '<ellipse cx="75" cy="54" rx="7" ry="5" fill="#fff" stroke="#23201b" stroke-width="1.2"/><circle cx="75" cy="54" r="4.5" fill="#b91c1c"/><circle cx="75" cy="54" r="1.8" fill="#18181b"/><circle cx="75" cy="50.5" r="0.9" fill="#18181b"/>';
+  }
+  if (eq.eye === 'eye_gold') {
+    eyeSvg = '<ellipse cx="55" cy="54" rx="7.5" ry="5.2" fill="#fef08a" stroke="#b45309" stroke-width="1.5"/><circle cx="55" cy="54" r="3.6" fill="#d97706"/><circle cx="55" cy="54" r="1.5" fill="#fff"/>'
+           + '<ellipse cx="75" cy="54" rx="7.5" ry="5.2" fill="#fef08a" stroke="#b45309" stroke-width="1.5"/><circle cx="75" cy="54" r="3.6" fill="#d97706"/><circle cx="75" cy="54" r="1.5" fill="#fff"/>';
+  }
 
   // 嘴巴款式
   var mouthSvg = '<path d="M58 68 Q65 74 72 68" fill="none" stroke="#8c2f27" stroke-width="2" stroke-linecap="round"/>';
-  if (eq.mouth === 'mouth_smile')  mouthSvg = '<path d="M55 67 Q65 78 75 67" fill="none" stroke="#8c2f27" stroke-width="2.3" stroke-linecap="round"/>';
-  if (eq.mouth === 'mouth_grin')   mouthSvg = '<path d="M55 68 Q65 78 75 68 Z" fill="#fff" stroke="#8c2f27" stroke-width="1.8"/>';
-  if (eq.mouth === 'mouth_cat')    mouthSvg = '<path d="M57 69 Q61 73 65 69 Q69 73 73 69" fill="none" stroke="#8c2f27" stroke-width="2" stroke-linecap="round"/>';
-  if (eq.mouth === 'mouth_o')      mouthSvg = '<circle cx="65" cy="70" r="3.8" fill="#8c2f27"/>';
-  if (eq.mouth === 'mouth_flat')   mouthSvg = '<line x1="58" y1="70" x2="72" y2="70" stroke="#8c2f27" stroke-width="2.2" stroke-linecap="round"/>';
-  if (eq.mouth === 'mouth_cherry') mouthSvg = '<ellipse cx="65" cy="70" rx="4.5" ry="2.8" fill="#d94f5c"/>';
-  if (eq.mouth === 'mouth_smirk')  mouthSvg = '<path d="M58 70 Q67 74 75 67" fill="none" stroke="#8c2f27" stroke-width="2.2" stroke-linecap="round"/>';
-  if (eq.mouth === 'mouth_tongue') mouthSvg = '<path d="M57 69 Q65 74 73 69" fill="none" stroke="#8c2f27" stroke-width="2"/><path d="M63 72 Q65 78 68 72 Z" fill="#e86f7c"/>';
-  if (eq.mouth === 'mouth_fang')   mouthSvg = '<path d="M56 69 Q65 76 74 69" fill="none" stroke="#8c2f27" stroke-width="2"/><polygon points="60,71 62,75 64,71" fill="#fff"/>';
-  if (eq.mouth === 'mouth_beard')  mouthSvg = '<path d="M56 68 Q65 73 74 68" fill="none" stroke="#8c2f27" stroke-width="2"/><path d="M62 73 L65 82 L68 73 Z" fill="#2c2623"/>';
+  if (eq.mouth === 'mouth_smile')  mouthSvg = '<path d="M55 67 Q65 77 75 67" fill="none" stroke="#c0392b" stroke-width="2.5" stroke-linecap="round"/>';
+  if (eq.mouth === 'mouth_grin')   mouthSvg = '<path d="M53 67 Q65 80 77 67 Z" fill="#fff" stroke="#c0392b" stroke-width="2"/><line x1="56" y1="71" x2="74" y2="71" stroke="#ddd" stroke-width="1"/>';
+  if (eq.mouth === 'mouth_cat')    mouthSvg = '<path d="M56 69 Q60.5 74 65 69 Q69.5 74 74 69" fill="none" stroke="#8c2f27" stroke-width="2.3" stroke-linecap="round"/>';
+  if (eq.mouth === 'mouth_o')      mouthSvg = '<ellipse cx="65" cy="70" rx="4.5" ry="5" fill="#8c2f27" stroke="#c0392b" stroke-width="1"/>';
+  if (eq.mouth === 'mouth_cherry') mouthSvg = '<path d="M59 70 Q62 66 65 69 Q68 66 71 70 Q65 76 59 70 Z" fill="#e11d48"/>';
+  if (eq.mouth === 'mouth_tongue') mouthSvg = '<path d="M56 68 Q65 75 74 68" fill="none" stroke="#8c2f27" stroke-width="2"/><path d="M62 71 Q65 81 69 71 Z" fill="#fb7185" stroke="#be123c" stroke-width="1"/>';
+  if (eq.mouth === 'mouth_bamboo') mouthSvg = '<path d="M57 69 Q65 73 73 69" fill="none" stroke="#8c2f27" stroke-width="2"/><line x1="65" y1="70" x2="88" y2="64" stroke="#4d7c0f" stroke-width="2.5"/><path d="M77 67 Q84 58 92 62 Q84 68 77 67 Z" fill="#65a30d"/>';
+  if (eq.mouth === 'mouth_brush')  mouthSvg = '<path d="M58 69 Q65 73 72 69" fill="none" stroke="#8c2f27" stroke-width="2"/><line x1="56" y1="70" x2="84" y2="75" stroke="#78350f" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="86" cy="75.5" rx="4" ry="2.2" fill="#18181b"/>';
+  if (eq.mouth === 'mouth_beard')  mouthSvg = '<path d="M54 68 Q65 73 76 68" fill="none" stroke="#8c2f27" stroke-width="2"/><path d="M58 72 Q65 92 72 72 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/><path d="M55 68 Q60 66 65 70 Q70 66 75 68" fill="none" stroke="#f1f5f9" stroke-width="3" stroke-linecap="round"/>';
+  if (eq.mouth === 'mouth_flame')  mouthSvg = '<ellipse cx="65" cy="70" rx="5.5" ry="4" fill="#991b1b"/><path d="M62 71 Q68 82 78 73 Q72 69 68 71 Z" fill="#f97316"/><path d="M64 71 Q68 77 73 73 Z" fill="#fde047"/>';
 
-  // 髮型
-  var hairColor = '#2c2623';
-  if (eq.hair === 'hair_silver') hairColor = '#d0d5dd';
-  if (eq.hair === 'hair_blue')   hairColor = '#2d4b73';
-  if (eq.hair === 'hair_gold')   hairColor = '#d9a536';
-  var hairSvg = '<path d="M40 52 C40 24, 90 24, 90 52 C90 40, 40 40, 40 52 Z" fill="' + hairColor + '"/>';
-  if (av.body === 'female' || eq.hair === 'hair_long' || eq.hair === 'hair_silver' || eq.hair === 'hair_gold') {
-    hairSvg += '<path d="M36 52 L30 88 L44 78 Z M94 52 L100 88 L86 78 Z" fill="' + hairColor + '"/>';
-  }
-  if (eq.hair === 'hair_bun')      hairSvg += '<circle cx="65" cy="24" r="10" fill="' + hairColor + '"/><rect x="52" y="22" width="26" height="3" fill="#c6922c"/>';
-  if (eq.hair === 'hair_short')    hairSvg = '<path d="M39 50 C39 22, 91 22, 91 50 L85 40 L45 40 Z" fill="' + hairColor + '"/>';
-  if (eq.hair === 'hair_twins')    hairSvg += '<circle cx="40" cy="30" r="8" fill="' + hairColor + '"/><circle cx="90" cy="30" r="8" fill="' + hairColor + '"/>';
-  if (eq.hair === 'hair_ponytail') hairSvg += '<path d="M84 30 Q106 36 102 68 Q94 60 88 40 Z" fill="' + hairColor + '"/>';
-  if (eq.hair === 'hair_cat')      hairSvg += '<polygon points="44,34 50,14 60,30" fill="#8c2f27"/><polygon points="86,34 80,14 70,30" fill="#8c2f27"/>';
-  if (eq.hair === 'hair_wave')     hairSvg += '<circle cx="40" cy="48" r="6" fill="' + hairColor + '"/><circle cx="90" cy="48" r="6" fill="' + hairColor + '"/>';
+  // 基礎髮型
+  var hairSvg = '<path d="M40 52 C40 24, 90 24, 90 52 C90 40, 40 40, 40 52 Z" fill="#2c2623"/>';
+  if (av.body === 'female') hairSvg += '<path d="M36 52 L30 88 L44 78 Z M94 52 L100 88 L86 78 Z" fill="#2c2623"/>';
 
-  // 髮飾／頭飾／帽／頭盔
+  // 頭飾／帽／頭盔
   var headSvg = '';
-  if (eq.head === 'head_ribbon')  headSvg = '<rect x="38" y="34" width="54" height="5" rx="2" fill="#3f6f68"/><path d="M88 37 L102 52 L96 54 L86 40 Z" fill="#3f6f68"/>';
-  if (eq.head === 'head_pin')     headSvg = '<line x1="42" y1="24" x2="88" y2="28" stroke="#e8f5e9" stroke-width="3.5" stroke-linecap="round"/><circle cx="89" cy="28" r="4" fill="#88d8b0"/>';
-  if (eq.head === 'head_flower')  headSvg = '<circle cx="44" cy="34" r="6" fill="#e86f7c"/><circle cx="44" cy="34" r="2.2" fill="#f5d061"/>';
-  if (eq.head === 'head_hat')     headSvg = '<rect x="38" y="26" width="54" height="16" rx="4" fill="#2e5a5c"/><rect x="46" y="18" width="38" height="12" rx="3" fill="#234446"/>';
-  if (eq.head === 'head_bamboo')  headSvg = '<polygon points="65,10 18,36 112,36" fill="#d4b483" stroke="#7a5c32" stroke-width="1.5"/>';
-  if (eq.head === 'head_grad')    headSvg = '<polygon points="65,12 28,24 65,36 102,24" fill="#23201b"/><line x1="94" y1="27" x2="94" y2="42" stroke="#c6922c" stroke-width="2"/>';
-  if (eq.head === 'head_off')     headSvg = '<rect x="42" y="20" width="46" height="18" rx="4" fill="#23201b"/><ellipse cx="26" cy="29" rx="16" ry="4" fill="#23201b"/><ellipse cx="104" cy="29" rx="16" ry="4" fill="#23201b"/>';
-  if (eq.head === 'head_helm')    headSvg = '<path d="M36 46 C36 16, 94 16, 94 46 Z" fill="#4f545c" stroke="#c6922c" stroke-width="2"/><path d="M62 12 L68 12 L65 26 Z" fill="#c93b2b"/>';
-  if (eq.head === 'head_phoenix') headSvg = '<path d="M38 34 L46 12 L58 24 L65 8 L72 24 L84 12 L92 34 Z" fill="#d9a536" stroke="#c93b2b" stroke-width="1.5"/><circle cx="65" cy="18" r="3.5" fill="#c93b2b"/>';
-  if (eq.head === 'head_crown')   headSvg = '<path d="M40 34 L46 14 L56 26 L65 10 L74 26 L84 14 L90 34 Z" fill="#f1c40f" stroke="#8c2f27" stroke-width="1.5"/>';
-
-  // 所持工具
-  var toolSvg = '';
-  if (eq.tool === 'tool_fan')     toolSvg = '<path d="M92 108 L118 82 A26 26 0 0 1 124 108 Z" fill="#fffdf8" stroke="#8c2f27" stroke-width="1.5"/>';
-  if (eq.tool === 'tool_brush')   toolSvg = '<line x1="96" y1="126" x2="116" y2="86" stroke="#5a3e2b" stroke-width="4" stroke-linecap="round"/><ellipse cx="117" cy="82" rx="3.5" ry="7" transform="rotate(25 117 82)" fill="#23201b"/>';
-  if (eq.tool === 'tool_scroll')  toolSvg = '<rect x="94" y="88" width="22" height="32" rx="2" fill="#e6cfa3" stroke="#7a5c32" stroke-width="1.5"/><line x1="99" y1="92" x2="99" y2="116" stroke="#7a5c32"/><line x1="105" y1="92" x2="105" y2="116" stroke="#7a5c32"/><line x1="111" y1="92" x2="111" y2="116" stroke="#7a5c32"/>';
-  if (eq.tool === 'tool_book')    toolSvg = '<rect x="94" y="90" width="22" height="30" rx="2" fill="#2e5a5c" stroke="#1b3a3b" stroke-width="1.5"/><rect x="98" y="95" width="7" height="14" fill="#fffdf8"/>';
-  if (eq.tool === 'tool_lantern') toolSvg = '<line x1="106" y1="78" x2="106" y2="90" stroke="#23201b" stroke-width="1.5"/><ellipse cx="106" cy="102" rx="10" ry="12" fill="#c93b2b" stroke="#f5d061" stroke-width="1.5"/><line x1="106" y1="114" x2="106" y2="124" stroke="#f5d061" stroke-width="2"/>';
-  if (eq.tool === 'tool_flute')   toolSvg = '<line x1="88" y1="112" x2="124" y2="92" stroke="#48a868" stroke-width="5" stroke-linecap="round"/>';
-  if (eq.tool === 'tool_gourd')   toolSvg = '<circle cx="106" cy="112" r="9" fill="#d9a536" stroke="#7a5c32" stroke-width="1.2"/><circle cx="106" cy="99" r="5.5" fill="#d9a536" stroke="#7a5c32" stroke-width="1.2"/>';
-  if (eq.tool === 'tool_umb')     toolSvg = '<line x1="104" y1="128" x2="104" y2="82" stroke="#5a3e2b" stroke-width="3"/><path d="M84 88 Q104 68 124 88 Z" fill="#8c2f27" stroke="#f5d061" stroke-width="1.2"/>';
-  if (eq.tool === 'tool_sword')   toolSvg = '<line x1="94" y1="124" x2="118" y2="76" stroke="#bdc3c7" stroke-width="4" stroke-linecap="round"/><line x1="93" y1="114" x2="105" y2="120" stroke="#c6922c" stroke-width="3.5"/>';
-  if (eq.tool === 'tool_tablet')  toolSvg = '<rect x="96" y="84" width="16" height="36" rx="3" fill="#f1c40f" stroke="#8c2f27" stroke-width="1.5"/>';
-
-  // 鞋款
-  var shoeColor = '';
-  if (eq.shoe === 'shoe_cloth')  shoeColor = '#3f6f68';
-  if (eq.shoe === 'shoe_straw')  shoeColor = '#d4b483';
-  if (eq.shoe === 'shoe_cloud')  shoeColor = '#23201b';
-  if (eq.shoe === 'shoe_embro')  shoeColor = '#d94f5c';
-  if (eq.shoe === 'shoe_white')  shoeColor = '#f2f2f2';
-  if (eq.shoe === 'shoe_red')    shoeColor = '#8c2f27';
-  if (eq.shoe === 'shoe_jade')   shoeColor = '#2e8b57';
-  if (eq.shoe === 'shoe_iron')   shoeColor = '#4f545c';
-  if (eq.shoe === 'shoe_wing')   shoeColor = '#87ceeb';
-  if (eq.shoe === 'shoe_gold')   shoeColor = '#d9a536';
-  var shoeSvg = shoeColor
-    ? '<ellipse cx="48" cy="146" rx="11" ry="4.5" fill="' + shoeColor + '" stroke="#23201b" stroke-width="1"/><ellipse cx="82" cy="146" rx="11" ry="4.5" fill="' + shoeColor + '" stroke="#23201b" stroke-width="1"/>'
-    : '';
+  if (eq.head === 'head_ribbon')  headSvg = '<rect x="37" y="33" width="56" height="6" rx="2" fill="#2e7d6f"/><path d="M90 36 L108 54 L100 57 L86 40 Z" fill="#2e7d6f"/>';
+  if (eq.head === 'head_pin')     headSvg = '<line x1="36" y1="22" x2="94" y2="28" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/><circle cx="95" cy="28" r="5" fill="#10b981" stroke="#065f46" stroke-width="1"/>';
+  if (eq.head === 'head_flower')  headSvg = '<circle cx="42" cy="34" r="7" fill="#f43f5e"/><circle cx="42" cy="34" r="2.5" fill="#fde047"/><line x1="42" y1="41" x2="42" y2="54" stroke="#f59e0b" stroke-width="1.5"/><circle cx="42" cy="55" r="2" fill="#fbbf24"/>';
+  if (eq.head === 'head_hat')     headSvg = '<rect x="36" y="25" width="58" height="17" rx="4" fill="#1e4e4f"/><rect x="44" y="16" width="42" height="13" rx="3" fill="#163839"/><rect x="52" y="21" width="26" height="4" fill="#c6922c"/>';
+  if (eq.head === 'head_bamboo')  headSvg = '<polygon points="65,6 10,36 120,36" fill="#d4b483" stroke="#78350f" stroke-width="1.8"/><path d="M36 36 L22 50 M94 36 L108 50" stroke="#78350f" stroke-width="1.5"/>';
+  if (eq.head === 'head_grad')    headSvg = '<polygon points="65,10 22,23 65,36 108,23" fill="#18181b"/><line x1="98" y1="26" x2="98" y2="48" stroke="#eab308" stroke-width="2.5"/><circle cx="98" cy="49" r="3" fill="#eab308"/>';
+  if (eq.head === 'head_off')     headSvg = '<rect x="40" y="17" width="50" height="20" rx="5" fill="#18181b"/><ellipse cx="20" cy="28" rx="18" ry="4.5" fill="#18181b"/><ellipse cx="110" cy="28" rx="18" ry="4.5" fill="#18181b"/>';
+  if (eq.head === 'head_helm')    headSvg = '<path d="M34 46 C34 14, 96 14, 96 46 Z" fill="#475569" stroke="#d9a536" stroke-width="2.2"/><path d="M61 8 L69 8 L65 24 Z" fill="#dc2626"/><rect x="33" y="42" width="64" height="5" rx="2" fill="#d9a536"/>';
+  if (eq.head === 'head_phoenix') headSvg = '<path d="M34 36 L44 10 L56 24 L65 4 L74 24 L86 10 L96 36 Z" fill="#f59e0b" stroke="#991b1b" stroke-width="1.8"/><circle cx="65" cy="18" r="4" fill="#dc2626"/><circle cx="46" cy="24" r="2.5" fill="#3b82f6"/><circle cx="84" cy="24" r="2.5" fill="#3b82f6"/>';
+  if (eq.head === 'head_crown')   headSvg = '<path d="M36 36 L44 12 L55 26 L65 6 L75 26 L86 12 L94 36 Z" fill="#facc15" stroke="#8c2f27" stroke-width="2"/><circle cx="65" cy="22" r="4.5" fill="#dc2626"/><circle cx="48" cy="29" r="2.2" fill="#fff"/><circle cx="82" cy="29" r="2.2" fill="#fff"/>';
 
   return '<svg viewBox="0 0 130 150" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">'
+    + auraSvg
     + '<path d="M30 146 L36 96 C36 88, 94 88, 94 96 L100 146 Z" fill="' + bodyColor + '" stroke="#23201b" stroke-width="1.5"/>'
     + '<path d="M56 90 L65 110 L74 90" fill="none" stroke="' + trimColor + '" stroke-width="3"/>'
-    + shoeSvg + earSvg
-    + '<ellipse cx="65" cy="56" rx="' + faceRx + '" ry="' + faceRy + '" fill="' + skin + '" stroke="#23201b" stroke-width="1.5"/>'
-    + faceExtra + eyeSvg + noseSvg + mouthSvg + hairSvg + headSvg + toolSvg + '</svg>';
+    + outfitExtra + earSvg
+    + '<ellipse cx="65" cy="56" rx="26" ry="26" fill="' + skin + '" stroke="#23201b" stroke-width="1.5"/>'
+    + '<line x1="65" y1="57" x2="65" y2="62" stroke="#b38760" stroke-width="1.5" stroke-linecap="round"/>'
+    + eyeSvg + mouthSvg + hairSvg + headSvg + '</svg>';
+}
+
+// 單一部件放大特寫預覽圖（依分類自動裁切 viewBox）
+function buildPartPreviewSvg(item, av) {
+  var eq = {};
+  eq[item.cat] = item.id;
+  var partAv = { body: av.body, skin: av.skin, equipped: eq };
+  var fullSvg = buildAvatarSvg(partAv);
+  var viewBoxes = {
+    eye:    '38 40 54 28',
+    mouth:  '44 58 42 30',
+    outfit: '16 84 98 66',
+    head:   '10 2 110 62'
+  };
+  var vb = viewBoxes[item.cat] || '0 0 130 150';
+  return fullSvg.replace('viewBox="0 0 130 150"', 'viewBox="' + vb + '"');
 }
 
 function openShopView() {
@@ -190,6 +167,7 @@ function openShopView() {
   }
   shopState.previewEquipped = Object.assign({}, curAvatar.equipped);
   shopState.selectedItemId = null;
+  shopState.activeRarity = 'all';
   renderShopUI();
   showView('shopView');
 }
@@ -212,15 +190,25 @@ function renderShopUI() {
   document.getElementById('shopOwnedCount').textContent = curAvatar.owned.length;
 
   var grid = document.getElementById('shopItemsGrid');
-  // 在商品格上方動態建立分類頁籤與預覽購買列
   var parent = grid.parentNode;
+
+  // 建立分類列
   var bar = document.getElementById('shopCatTabs');
   if (!bar) {
     bar = document.createElement('div');
     bar.id = 'shopCatTabs';
-    bar.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;';
+    bar.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;';
     parent.insertBefore(bar, grid);
   }
+  // 建立稀有度篩選列
+  var rBar = document.getElementById('shopRarityBar');
+  if (!rBar) {
+    rBar = document.createElement('div');
+    rBar.id = 'shopRarityBar';
+    rBar.style.cssText = 'display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; font-size:0.84rem; color:var(--muted);';
+    parent.insertBefore(rBar, grid);
+  }
+  // 建立預覽購買列
   var actionBar = document.getElementById('shopPreviewBar');
   if (!actionBar) {
     actionBar = document.createElement('div');
@@ -229,12 +217,12 @@ function renderShopUI() {
     parent.insertBefore(actionBar, grid);
   }
 
-  // 渲染 10 大分類按鈕
+  // 渲染分類按鈕
   bar.innerHTML = '';
   SHOP_CATEGORIES.forEach(function(cat) {
     var b = document.createElement('button');
     b.className = 'pill' + (shopState.activeCat === cat.id ? ' active' : '');
-    b.style.cssText = 'font-size:0.85rem; padding:5px 11px;';
+    b.style.cssText = 'font-size:0.85rem; padding:5px 12px;';
     b.textContent = cat.name;
     b.onclick = function() {
       shopState.activeCat = cat.id;
@@ -244,16 +232,40 @@ function renderShopUI() {
     bar.appendChild(b);
   });
 
-  // 渲染「預覽購買列」
+  // 渲染稀有度篩選按鈕
+  rBar.innerHTML = '<span>稀有度篩選：</span>';
+  var rOptions = [
+    { id: 'all', label: '全部' },
+    { id: 'common', label: '普通' },
+    { id: 'rare', label: '精良' },
+    { id: 'epic', label: '稀有' },
+    { id: 'legendary', label: '傳說' }
+  ];
+  rOptions.forEach(function(opt) {
+    var rb = document.createElement('button');
+    rb.className = 'pill' + (shopState.activeRarity === opt.id ? ' active' : '');
+    rb.style.cssText = 'font-size:0.78rem; padding:3px 10px;';
+    rb.textContent = opt.label;
+    rb.onclick = function() {
+      shopState.activeRarity = opt.id;
+      renderShopUI();
+    };
+    rBar.appendChild(rb);
+  });
+
+  // 渲染預覽購買列
   var selItem = SHOP_ITEMS.find(function(x) { return x.id === shopState.selectedItemId; }) || null;
   if (!selItem) {
-    actionBar.innerHTML = '<span style="font-size:0.9rem; color:var(--muted);">💡 點擊下方任一商品，即可在左邊<strong>模擬人即時試穿預覽</strong>，滿意後再按「購買」。</span>';
+    actionBar.innerHTML = '<span style="font-size:0.88rem; color:var(--muted);">💡 點擊下方任一商品卡片，即可在左邊<strong>模擬人即時試穿預覽</strong>，滿意後再按「購買」。</span>';
   } else {
     var selOwned = curAvatar.owned.indexOf(selItem.id) !== -1;
     var selEquipped = curAvatar.equipped[selItem.cat] === selItem.id;
     var selPrice = Math.round(selItem.price * tier.discount);
+    var meta = RARITY_META[selItem.rarity || 'common'] || RARITY_META.common;
     var btnText = selOwned ? (selEquipped ? '卸下裝備' : '永久穿戴') : ('立即購買（' + selPrice + ' 文銀）');
-    actionBar.innerHTML = '<div><strong>正在預覽：</strong>' + selItem.name + ' <span style="font-size:0.82rem; color:var(--muted);">(' + selItem.tag + ')</span>'
+    actionBar.innerHTML = '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">'
+      + '<strong>正在預覽：</strong>' + selItem.name
+      + ' <span class="rarity-badge rarity-' + (selItem.rarity || 'common') + '">' + meta.label + '</span>'
       + (selOwned ? ' <span style="color:var(--ok); font-size:0.85rem;">✅ 已擁有</span>' : (' — <strong style="color:var(--accent);">' + selPrice + ' 文銀</strong>')) + '</div>'
       + '<div style="display:flex; gap:6px;">'
       + '<button id="btnShopCancelPreview" class="pill" style="font-size:0.85rem;">還原預覽</button>'
@@ -280,31 +292,41 @@ function renderShopUI() {
     };
   }
 
-  // 渲染目前分類下的 10 款商品卡片
+  // 渲染商品卡片
   grid.innerHTML = '';
-  var catItems = SHOP_ITEMS.filter(function(item) { return item.cat === shopState.activeCat; });
+  var catItems = SHOP_ITEMS.filter(function(item) {
+    var matchCat = item.cat === shopState.activeCat;
+    var matchR = (shopState.activeRarity === 'all') || ((item.rarity || 'common') === shopState.activeRarity);
+    return matchCat && matchR;
+  });
+
+  if (!catItems.length) {
+    grid.innerHTML = '<div style="grid-column:1/-1; color:var(--muted); padding:20px 0; text-align:center;">此分類下沒有符合該稀有度的商品。</div>';
+    return;
+  }
+
   catItems.forEach(function(item) {
     var owned = curAvatar.owned.indexOf(item.id) !== -1;
     var equipped = curAvatar.equipped[item.cat] === item.id;
     var isSelected = shopState.selectedItemId === item.id;
+    var rKey = item.rarity || 'common';
+    var meta = RARITY_META[rKey] || RARITY_META.common;
     var finalPrice = Math.round(item.price * tier.discount);
     var priceHtml = tier.discount < 1
-      ? '<s style="color:var(--muted); font-size:0.78rem;">' + item.price + '</s> <strong style="color:var(--accent);">' + finalPrice + ' 文銀</strong>'
+      ? '<s style="color:var(--muted); font-size:0.75rem;">' + item.price + '</s> <strong style="color:var(--accent);">' + finalPrice + ' 文銀</strong>'
       : '<strong>' + finalPrice + ' 文銀</strong>';
 
-    var previewEq = Object.assign({}, curAvatar.equipped);
-    previewEq[item.cat] = item.id;
-    var previewAv = { body: curAvatar.body, skin: curAvatar.skin, equipped: previewEq };
-
     var card = document.createElement('div');
-    card.className = 'shop-item' + (equipped ? ' equipped' : (owned ? ' owned' : ''));
+    card.className = 'shop-item rarity-card-' + rKey + (equipped ? ' equipped' : (owned ? ' owned' : ''));
     card.style.cursor = 'pointer';
+    card.style.position = 'relative';
     if (isSelected) card.style.boxShadow = '0 0 0 2.5px var(--accent)';
-    card.innerHTML = '<div style="width:70px; height:78px; margin:0 auto; background:var(--paper-dark); border-radius:8px; display:flex; align-items:center; justify-content:center; overflow:hidden;">'
-      + buildAvatarSvg(previewAv) + '</div>'
-      + '<div style="font-weight:bold; font-size:0.95rem;">' + item.name + '</div>'
-      + '<div>' + (owned ? '<span style="color:var(--ok); font-size:0.82rem;">' + (equipped ? '穿戴中' : '已擁有') + '</span>' : priceHtml) + '</div>'
-      + '<div style="font-size:0.75rem; color:var(--muted);">' + (isSelected ? '▲ 正在預覽' : '點擊試穿預覽') + '</div>';
+    card.innerHTML = '<span class="rarity-badge rarity-' + rKey + '" style="position:absolute; top:6px; left:6px;">' + meta.label + '</span>'
+      + (equipped ? '<span style="position:absolute; top:6px; right:6px; font-size:0.68rem; color:var(--ok); font-weight:bold;">穿戴中</span>' : '')
+      + '<div style="width:92px; height:64px; margin:16px auto 4px; background:var(--paper-dark); border-radius:8px; display:flex; align-items:center; justify-content:center; overflow:hidden; padding:3px;">'
+      + buildPartPreviewSvg(item, curAvatar) + '</div>'
+      + '<div style="font-weight:bold; font-size:0.94rem;">' + item.name + '</div>'
+      + '<div>' + (owned ? '<span style="color:var(--ok); font-size:0.82rem;">永久持有</span>' : priceHtml) + '</div>';
 
     card.onclick = function() {
       shopState.selectedItemId = item.id;
