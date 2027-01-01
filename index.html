@@ -371,13 +371,9 @@
   </div>
 
   <!-- 依序載入 JS 模組 -->
-<script>
-    (function () {
-      var v = Date.now();
-      ['config.js', 'shop.js', 'games.js', 'app.js'].forEach(function (file) {
-        document.write('<script src="' + file + '?t=' + v + '"><\/script>');
-      });
-    })();
-  </script>
+  <script src="config.js"></script>
+  <script src="shop.js"></script>
+  <script src="games.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
