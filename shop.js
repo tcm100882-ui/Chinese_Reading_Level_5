@@ -108,9 +108,15 @@ function renderShopUI() {
       ? '<s style="color:var(--muted); font-size:0.8rem;">' + item.price + '</s> <strong style="color:var(--accent);">' + finalPrice + ' 文銀</strong>'
       : '<strong>' + finalPrice + ' 文銀</strong>';
 
+    var previewEq = Object.assign({}, curAvatar.equipped);
+    previewEq[item.cat] = item.id;
+    var previewAv = { body: curAvatar.body, skin: curAvatar.skin, equipped: previewEq };
+
     var card = document.createElement('div');
     card.className = 'shop-item' + (equipped ? ' equipped' : (owned ? ' owned' : ''));
-    card.innerHTML = '<div style="font-size:0.75rem; color:var(--muted);">' + item.tag + '</div>'
+    card.innerHTML = '<div style="width:68px; height:76px; margin:0 auto; background:var(--paper-dark); border-radius:8px; display:flex; align-items:center; justify-content:center; overflow:hidden;">'
+      + buildAvatarSvg(previewAv) + '</div>'
+      + '<div style="font-size:0.75rem; color:var(--muted);">' + item.tag + '</div>'
       + '<div style="font-weight:bold;">' + item.name + '</div>'
       + '<div>' + (owned ? '<span style="color:var(--ok); font-size:0.85rem;">已擁有</span>' : priceHtml) + '</div>'
       + '<button class="pill' + (equipped ? ' active' : '') + '" style="margin-top:auto;">' + (equipped ? '卸下' : (owned ? '穿戴' : '購買')) + '</button>';
@@ -168,6 +174,8 @@ function openRewardsView() {
   document.getElementById('rwOwnedCount').textContent = ownedCount;
   document.getElementById('rwAvailSilver').textContent = avail;
 
+  renderRankRoadmap(earned, ownedCount, tier);
+
   var list = document.getElementById('rewardsList');
   list.innerHTML = '';
   var rewards = (appState.rewards && appState.rewards.length) ? appState.rewards : [];
@@ -210,4 +218,39 @@ function openRewardsView() {
     list.appendChild(row);
   });
   showView('rewardsView');
+}
+
+function renderRankRoadmap(earned, ownedCount, currentTier) {
+  var grid = document.getElementById('rankRoadmapGrid');
+  var hint = document.getElementById('rwNextGoalHint');
+  if (!grid) return;
+
+  var nextTier = RANK_TIERS.find(function(r) { return r.level === currentTier.level + 1; }) || null;
+  if (hint) {
+    if (nextTier) {
+      var diffScore = Math.max(0, nextTier.minScore - earned);
+      var diffItems = Math.max(0, nextTier.minItems - ownedCount);
+      var parts = [];
+      if (diffScore > 0) parts.push(diffScore + ' 分');
+      if (diffItems > 0) parts.push(diffItems + ' 件造型');
+      hint.textContent = '距離【' + nextTier.title + '】還差：' + (parts.length ? parts.join(' 及 ') : '已達標！');
+    } else {
+      hint.textContent = '👑 你已登頂「狀元」！';
+    }
+  }
+
+  grid.innerHTML = RANK_TIERS.map(function(r) {
+    var isCurrent = r.level === currentTier.level;
+    var isAchieved = r.level < currentTier.level;
+    var isNext = nextTier && r.level === nextTier.level;
+    var cls = 'rank-step' + (isCurrent ? ' current' : (isAchieved ? ' achieved' : (isNext ? ' next' : '')));
+    var badgeText = isCurrent ? '目前功名' : (isAchieved ? '已達成' : (isNext ? '下一目標' : '未解鎖'));
+    var reqText = r.minScore + ' 分' + (r.minItems > 0 ? ('<br>+' + r.minItems + ' 款造型') : '<br>（初始／無要求）');
+    return '<div class="' + cls + '">'
+      + '<div class="rs-lv">Lv.' + r.level + '</div>'
+      + '<div class="rs-title">' + r.title + '</div>'
+      + '<div class="rs-req">' + reqText + '</div>'
+      + '<span class="rs-badge">' + badgeText + '</span>'
+      + '</div>';
+  }).join('');
 }
