@@ -31,6 +31,10 @@
               <option value="">-- 請選取你的學校電郵 --</option>
             </select>
             <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">可用文銀：<strong id="homeAvailSilver" style="color:var(--accent);">0</strong></div>
+            <div class="mini-rank-wrap">
+              <div class="mini-rank-bar"><div class="mini-rank-fill" id="homeRankBarFill"></div></div>
+              <div class="mini-rank-text" id="homeRankNextText">下一階：秀才</div>
+            </div>
           </div>
         </div>
 
@@ -352,6 +356,14 @@
       <div style="background:var(--paper-dark); border-left:4px solid var(--gold); padding:12px 14px; border-radius:8px; margin-bottom:14px; font-size:0.92rem; line-height:1.6;">
         <div>目前功名：<strong id="rwRankTitle">Lv.1 童生</strong> ｜ 歷史總積分：<strong id="rwTotalEarned">0</strong> ｜ 已擁有衣冠：<strong id="rwOwnedCount">0</strong> 件 ｜ 可用文銀：<strong id="rwAvailSilver" style="color:var(--accent);">0</strong></div>
         <div style="color:var(--muted); margin-top:4px;">💡 排行榜每月 1 日重置；已購衣冠、功名等級與可用文銀永久保留。兌換真實獎品後會產生核銷碼，請截圖向老師領取。</div>
+      </div>
+      <!-- 科舉晉級路線圖（8 階功名） -->
+      <div class="rank-roadmap-wrap">
+        <div style="font-weight:bold; font-size:0.95rem; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <span>📜 科舉晉級路線圖（童生 → 狀元）</span>
+          <span id="rwNextGoalHint" style="font-size:0.85rem; color:var(--accent);"></span>
+        </div>
+        <div class="rank-roadmap" id="rankRoadmapGrid"></div>
       </div>
       <div id="rewardsList" style="display:flex; flex-direction:column; gap:10px;"></div>
     </div>

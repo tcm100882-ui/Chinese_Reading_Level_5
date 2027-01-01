@@ -202,6 +202,22 @@ function renderUserStats() {
   if (avEl) avEl.innerHTML = buildAvatarSvg(curAvatar);
   if (rbEl) rbEl.textContent = 'Lv.' + tier.level + ' ' + tier.title;
   if (silEl) silEl.textContent = stat ? (stat.availableSilver || 0) : 0;
+
+  var barFill = document.getElementById('homeRankBarFill');
+  var nextTxt = document.getElementById('homeRankNextText');
+  if (barFill && nextTxt) {
+    var earned = stat ? (Number(stat.totalEarnedAllTime) || 0) : 0;
+    var ownedCount = (stat && stat.avatar && Array.isArray(stat.avatar.owned)) ? stat.avatar.owned.length : 0;
+    var nextT = RANK_TIERS.find(function(r) { return r.level === tier.level + 1; }) || null;
+    if (nextT) {
+      var pct = Math.min(100, Math.round((earned / nextT.minScore) * 100));
+      barFill.style.width = pct + '%';
+      nextTxt.textContent = '下一階 ' + nextT.title + '：' + earned + ' / ' + nextT.minScore + ' 分' + (nextT.minItems > 0 ? ('（造型 ' + ownedCount + '/' + nextT.minItems + '）') : '');
+    } else {
+      barFill.style.width = '100%';
+      nextTxt.textContent = '👑 已登頂狀元！';
+    }
+  }
 }
 
 function renderLeaderboardAndMarquee() {
@@ -215,7 +231,7 @@ function renderLeaderboardAndMarquee() {
   }).join('');
   var dT = dTop3[0] ? (dTop3[0].chiName + ' (' + dTop3[0].dailyTotal + '分)') : '從缺';
   var eT = eTop3[0] ? (eTop3[0].chiName + ' (' + eTop3[0].examScore + '分)') : '從缺';
-  document.getElementById('marqueeText').textContent = '🏆 每日快測榜首 Top 1：' + dT + ' ｜ 👑 計分測驗榜首 Top 1：' + eT + ' ｜ 連續參加每日快測最高享 31 倍加乘！';
+  document.getElementById('marqueeText').textContent = '🏆 每日快測榜首 Top 1：' + dT + '　｜　👑 計分測驗榜首 Top 1：' + eT + '　｜　連續參加每日快測最高享 31 倍加乘！';
 
   var mgBest = appState.leaderboard.minigameBest || {};
   var mgGrid = document.getElementById('mgLbGrid');

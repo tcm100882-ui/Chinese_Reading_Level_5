@@ -46,16 +46,16 @@ var MG_GAME_TITLES = {
   mg_cloze:  '✍️ 詩句填空'
 };
 
-// 8 階功名（童生 → 狀元）
+// 8 階功名（童生 → 狀元；榜眼 6000 分、狀元 10000 分）
 var RANK_TIERS = [
-  { level: 1, title: '童生', minScore: 0,    minItems: 0,  discount: 1.00, label: '原價' },
-  { level: 2, title: '秀才', minScore: 100,  minItems: 0,  discount: 0.95, label: '95 折' },
-  { level: 3, title: '舉人', minScore: 500,  minItems: 1,  discount: 0.90, label: '9 折' },
-  { level: 4, title: '貢士', minScore: 1000, minItems: 2,  discount: 0.88, label: '88 折' },
-  { level: 5, title: '進士', minScore: 2000, minItems: 4,  discount: 0.85, label: '85 折' },
-  { level: 6, title: '探花', minScore: 3000, minItems: 6,  discount: 0.82, label: '82 折' },
-  { level: 7, title: '榜眼', minScore: 4000, minItems: 8,  discount: 0.80, label: '8 折' },
-  { level: 8, title: '狀元', minScore: 5000, minItems: 10, discount: 0.75, label: '75 折' }
+  { level: 1, title: '童生', minScore: 0,     minItems: 0,  discount: 1.00, label: '原價' },
+  { level: 2, title: '秀才', minScore: 100,   minItems: 0,  discount: 0.95, label: '95 折' },
+  { level: 3, title: '舉人', minScore: 500,   minItems: 1,  discount: 0.90, label: '9 折' },
+  { level: 4, title: '貢士', minScore: 1000,  minItems: 2,  discount: 0.88, label: '88 折' },
+  { level: 5, title: '進士', minScore: 2000,  minItems: 4,  discount: 0.85, label: '85 折' },
+  { level: 6, title: '探花', minScore: 3000,  minItems: 6,  discount: 0.82, label: '82 折' },
+  { level: 7, title: '榜眼', minScore: 6000,  minItems: 8,  discount: 0.80, label: '8 折' },
+  { level: 8, title: '狀元', minScore: 10000, minItems: 10, discount: 0.75, label: '75 折' }
 ];
 
 // 10 大個人造型部位商店
