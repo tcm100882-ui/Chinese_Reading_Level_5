@@ -1,511 +1,248 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-HK">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DSE 閱讀 5** 闖關</title>
-<style>
-  :root {
-    --bg: #f6f1e7; --card: #fffdf9; --ink: #2b2118;
-    --primary: #7c241b; --gold: #c9972c; --border: #dfd3c0; --muted: #786a5c;
-  }
-  * { box-sizing: border-box; font-family: "Noto Serif TC", "PingFang TC", "Microsoft JhengHei", serif; }
-  body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.5; }
-  .topbar { background: #1f1712; color: #f6e7c1; padding: 8px 18px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
-  .container { max-width: 1080px; margin: 18px auto; padding: 0 16px 48px; }
-  .header-grid { display: grid; grid-template-columns: 270px 1fr 220px; gap: 14px; align-items: stretch; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; box-shadow: 0 3px 10px rgba(0,0,0,.04); }
-  .avatar-mini { width: 56px; height: 64px; border: 1px solid var(--border); border-radius: 10px; background: #faf4e8; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  .badge { display: inline-block; background: #f3dfb0; color: #6e4e08; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: bold; }
-  .title-card { display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; letter-spacing: 2px; }
-  .streak-card { text-align: center; display: flex; flex-direction: column; justify-content: center; }
-  .streak-num { font-size: 32px; font-weight: 800; color: var(--primary); }
-  .mode-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 16px 0; }
-  .btn { cursor: pointer; border: 1px solid var(--ink); background: var(--card); color: var(--ink); border-radius: 12px; padding: 12px 16px; font-size: 15px; font-weight: 700; transition: .15s; }
-  .btn:hover { background: #f2e8d6; }
-  .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-  .btn.primary:hover { background: #621b14; }
-  .btn.gold { border-color: var(--gold); color: #6e4e08; background: #fff9eb; }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
-  .stat-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 14px; }
-  .mg-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
-  .mg-item { border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: #faf6ee; font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
-  .mg-item .score { color: var(--primary); font-weight: 800; }
-  .passage-bar { display: flex; gap: 10px; align-items: center; justify-content: center; margin-bottom: 14px; flex-wrap: wrap; }
-  select, input[type=number] { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-size: 14px; }
-  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; z-index: 99; padding: 16px; }
-  .modal { background: var(--card); border-radius: 16px; max-width: 860px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 22px; border: 2px solid var(--border); }
-  .opt-btn { width: 100%; text-align: left; padding: 11px 14px; margin: 7px 0; border-radius: 10px; border: 1px solid var(--border); background: #fff; cursor: pointer; font-size: 15px; }
-  .opt-btn:hover { background: #f6eedf; }
-  .shop-grid { display: grid; grid-template-columns: 220px 1fr; gap: 16px; }
-  .shop-items-wrap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .item-chip { border: 1px solid var(--border); padding: 10px 8px; border-radius: 10px; cursor: pointer; font-size: 13px; background: #fff; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; transition: .15s; }
-  .item-chip:hover { background: #faf4e8; }
-  .item-chip.owned { border-color: #2f7a3e; background: #f0f9f2; }
-  .item-chip.active { border: 2px solid var(--primary); }
-  @media (max-width: 820px) {
-    .header-grid, .grid-2, .mode-row, .shop-grid { grid-template-columns: 1fr; }
-    .mg-grid, .shop-items-wrap { grid-template-columns: repeat(2, 1fr); }
-  }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>詩詞語譯・墨林科舉</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<div class="topbar">
-  <span id="marquee">載入排行榜中...</span>
-  <span id="syncStatus">同步中...</span>
-</div>
+<div class="app-container">
+  <div class="top-bar">
+    <span class="seal">科舉試煉</span>
+    <div class="top-actions">
+      <button class="mini-btn" onclick="openShopModal()">👕 衣冠鋪</button>
+      <button class="mini-btn" id="lbBtn" onclick="openLeaderboard()">🏆 積分榜</button>
+      <button class="mini-btn" id="homeBtn" onclick="backToStart()" style="display:none;">🏠 主目錄</button>
+      <button class="mini-btn" id="muteBtn" onclick="toggleMute()">🔊 音效：開</button>
+    </div>
+  </div>
 
-<div class="container">
-  <div class="header-grid">
-    <div class="card" style="display:flex;gap:12px;align-items:center;">
-      <div class="avatar-mini" id="miniAvatar"></div>
-      <div style="flex:1;min-width:0;">
-        <div style="margin-bottom:4px;">個人資料 <span class="badge" id="rankBadge">童生</span></div>
-        <select id="studentSelect" style="width:100%;margin-bottom:4px;"></select>
-        <div style="font-size:12px;color:var(--muted);">可用文銀：<strong id="silverVal">0</strong></div>
+  <h1 class="title">詩詞語譯・墨林科舉</h1>
+  <p class="subtitle">雲端動態題庫・七大挑戰模式・四級篇章遞進・自動登分版</p>
+
+  <!-- 1. 主目錄 / 登入頁 -->
+  <div id="startScreen" class="screen active">
+    <div id="lbMarquee" class="lb-marquee-wrap" onclick="openLeaderboard()" title="點擊查看完整積分榜" style="display:none;">
+      <div class="lb-marquee-label">🏆 金榜</div>
+      <div class="lb-marquee-viewport">
+        <div class="lb-marquee-track" id="lbMarqueeTrack"></div>
       </div>
     </div>
-    <div class="card title-card">DSE 閱讀 5** 闖關</div>
-    <div class="card streak-card">
-      <div style="font-size:13px;color:var(--muted);">本月連續登入日數</div>
-      <div class="streak-num" id="streakVal">0 天</div>
+    <div id="loadStatus" class="loading-text">正在連線至題庫（暫用內建示範題庫供即時試玩）</div>
+
+    <div id="savedUserCard" class="welcome-card" style="display:none;">
+      <div>
+        歡迎回來：<strong id="savedUserLabel"></strong><br>
+        <span style="font-size:12px; color:var(--ink-light);" id="savedUserEmail"></span>
+      </div>
+      <button class="mini-btn" onclick="logoutUser()">切換帳號</button>
     </div>
-  </div>
 
-  <div class="mode-row">
-    <button class="btn" onclick="openMinigameMenu()">小遊戲（七大模式）</button>
-    <button class="btn primary" onclick="startDailyQuiz()">每日快測</button>
-    <button class="btn" onclick="openExamSetup()">計分測驗</button>
-  </div>
+    <div id="loginForm">
+      <div id="studentDropdownWrap" style="display:none;">
+        <div class="form-group">
+          <label for="studentSelect">選擇學校電郵 *（自動帶入班別、學號及姓名）</label>
+          <select id="studentSelect" onchange="onSelectStudent()">
+            <option value="">-- 請選擇你的學校電郵 --</option>
+          </select>
+          <div id="studentPreview" class="student-preview"></div>
+        </div>
+      </div>
 
-  <div class="passage-bar">
-    <label for="passageSelect"><strong>篇章選擇：</strong></label>
-    <select id="passageSelect"><option value="ALL">綜合題目 (Default ×16)</option></select>
-    <span style="font-size:12px;color:var(--muted);">（綜合題目於每日快測享 ×16 加乘）</span>
-  </div>
-
-  <div class="grid-2">
-    <div class="card">
-      <h3 style="margin:0 0 8px;">本月每日快測積分（每月重設）</h3>
-      <div class="stat-row"><span>連續登入加乘得分</span><strong id="myDailyBonus">0</strong></div>
-      <div class="stat-row"><span>每日快測得分（當日限 1 次）</span><strong id="myDailyScore">0</strong></div>
-      <h3 style="margin:14px 0 8px;">計分測驗積分</h3>
-      <div class="stat-row"><span>計分測驗總分</span><strong id="myExamScore">0</strong></div>
+      <div id="studentLoadingWrap" class="student-loading-card">
+        <div class="spinner" id="studentSpinner"></div>
+        <span id="studentLoadingText">正在載入學生資料與名單，請稍候...</span>
+      </div>
+      <input type="hidden" id="studentEmail">
+      <input type="hidden" id="className">
+      <input type="hidden" id="studentId">
+      <input type="hidden" id="studentName">
     </div>
-    <div class="card">
-      <h3 style="margin:0 0 8px;">本月積分排行榜 Top 3 <small style="font-weight:normal;color:var(--muted);">（<span id="monthLabel"></span>・每月1日重置）</small></h3>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-        <div><strong>每日快測</strong><div id="topDaily"></div></div>
-        <div><strong>計分測驗</strong><div id="topExam"></div></div>
+
+    <div class="topic-header">
+      <label style="font-weight:700; font-size:13px;">📚 選擇挑戰篇章</label>
+      <div>
+        <button class="mini-btn" onclick="toggleAllTopics(true)">全選</button>
+        <button class="mini-btn" onclick="toggleAllTopics(false)">清空</button>
       </div>
     </div>
+    <div class="topic-grid" id="topicGrid"></div>
+
+    <label style="display:block; font-weight:700; font-size:13px; margin-bottom:6px;">🎮 選擇挑戰模式（共 7 款）</label>
+    <div class="mode-grid">
+      <div class="mode-card active" data-mode="exam" onclick="selectMode('exam')">
+        <div class="icon">📜</div><div class="m-title">科舉闖關</div><div class="m-desc">4關等級制・選擇題</div>
+      </div>
+      <div class="mode-card" data-mode="match" onclick="selectMode('match')">
+        <div class="icon">🔗</div><div class="m-title">字詞配對</div><div class="m-desc">5條生命值・防亂猜</div>
+      </div>
+      <div class="mode-card" data-mode="flip" onclick="selectMode('flip')">
+        <div class="icon">🂠</div><div class="m-title">水墨翻牌</div><div class="m-desc">5條生命值・記憶配對</div>
+      </div>
+      <div class="mode-card" data-mode="speed" onclick="selectMode('speed')">
+        <div class="icon">⚡</div><div class="m-title">限時疾答</div><div class="m-desc">4級是非題・遞減秒數</div>
+      </div>
+      <div class="mode-card" data-mode="grid" onclick="selectMode('grid')">
+        <div class="icon">🔍</div><div class="m-title">詞海尋蹤</div><div class="m-desc">2×2至5×5・挑錯字</div>
+      </div>
+      <div class="mode-card" data-mode="streak" onclick="selectMode('streak')">
+        <div class="icon">🔥</div><div class="m-title">連擊擂台</div><div class="m-desc">4級選擇題・連勝挑戰</div>
+      </div>
+      <div class="mode-card" data-mode="cloze" onclick="selectMode('cloze')">
+        <div class="icon">✍️</div><div class="m-title">詩句填空</div><div class="m-desc">4級背默・原文填空</div>
+      </div>
+    </div>
+
+    <div class="rules-box" id="modeRules">
+      <strong>📜 科舉闖關（選擇題｜滿分 100 分）：</strong><br>
+      ・<strong>第一關（童生試）</strong>：8 題｜25 秒/題｜答對 4 題過關｜每題 1 分（8 分）｜稱號「童生」<br>
+      ・<strong>第二關（秀才試）</strong>：6 題｜20 秒/題｜答對 4 題過關｜每題 3 分（18 分）｜稱號「秀才」<br>
+      ・<strong>第三關（舉人試）</strong>：4 題｜18 秒/題｜答對 3 題過關｜每題 8 分（32 分）｜稱號「舉人」<br>
+      ・<strong>第四關（殿試）</strong>：2 題｜15 秒/題｜答對 2 題封<strong>狀元</strong>｜每題 21 分（42 分）
+    </div>
+
+    <button class="btn btn-primary" onclick="startSelectedMode()">開始挑戰</button>
+    <button class="btn btn-outline" onclick="loadQuestionsFromSheet()">🔄 重新從 Google Sheet 同步題庫</button>
   </div>
 
-  <div class="grid-2">
-    <button class="btn gold" onclick="openShop()">墨林衣冠鋪（模擬人換裝 / 10 種造型）</button>
-    <button class="btn" onclick="openRewards()">功名與御賜賞格（真實獎品兌換）</button>
+  <!-- 2. 選擇題畫面 -->
+  <div id="gameScreen" class="screen">
+    <div class="hud">
+      <div><div class="hud-label">當前關卡</div><div class="hud-val" id="hudLevel">第一關</div></div>
+      <div><div class="hud-label">進度 / 達標</div><div class="hud-val" id="hudProgress">1/8</div></div>
+      <div><div class="hud-label" id="hudScoreLabel">累計總分</div><div class="hud-val" id="hudScore">0 分</div></div>
+    </div>
+    <div class="timer-wrap"><div class="timer-bar" id="timerBar"></div></div>
+    <div class="timer-text" id="timerText">剩餘 25 秒</div>
+    <div class="question-card" id="questionText">題目載入中...</div>
+    <div class="options-grid" id="optionsGrid"></div>
+    <div class="feedback-bar" id="feedbackBar"></div>
   </div>
 
-  <div class="card">
-    <h3 style="margin:0 0 6px;">本月小遊戲各模式最高得分龍虎榜</h3>
-    <div class="mg-grid" id="mgBoard"></div>
+  <!-- 3. 字詞配對畫面 -->
+  <div id="matchScreen" class="screen">
+    <div class="hud hud-4">
+      <div><div class="hud-label">關卡進度</div><div class="hud-val" id="matchProgress">第一關 (0/6)</div></div>
+      <div><div class="hud-label">生命值</div><div class="hud-val hearts" id="matchLives">❤️❤️❤️❤️❤️</div></div>
+      <div><div class="hud-label">得分</div><div class="hud-val" id="matchScore">0 分</div></div>
+      <div><div class="hud-label">剩餘機會</div><div class="hud-val" id="matchLivesNum">5 次</div></div>
+    </div>
+    <p style="text-align:center; font-size:13px; color:var(--ink-light); margin-bottom:8px;">先點擊左方「詩句字詞」，再點擊右方對應的「語譯」</p>
+    <div class="match-board"><div class="match-col" id="matchLeft"></div><div class="match-col" id="matchRight"></div></div>
+    <div class="feedback-bar" id="matchFeedback"></div>
+  </div>
+
+  <!-- 4. 水墨翻牌畫面 -->
+  <div id="flipScreen" class="screen">
+    <div class="hud hud-4">
+      <div><div class="hud-label">關卡進度</div><div class="hud-val" id="flipProgress">第一關 (0/3)</div></div>
+      <div><div class="hud-label">生命值</div><div class="hud-val hearts" id="flipLives">❤️❤️❤️❤️❤️</div></div>
+      <div><div class="hud-label">得分</div><div class="hud-val" id="flipScore">0 分</div></div>
+      <div><div class="hud-label">翻牌步數</div><div class="hud-val" id="flipMoves">0 步</div></div>
+    </div>
+    <p style="text-align:center; font-size:13px; color:var(--ink-light); margin-bottom:8px;">翻開兩張牌配成一對！</p>
+    <div class="flip-grid" id="flipGrid"></div>
+    <div class="feedback-bar" id="flipFeedback"></div>
+    <button class="btn btn-outline" id="flipCoverBtn" onclick="coverMismatchedCards()" style="display:none; margin-top:10px;">按一下立即蓋回牌面</button>
+  </div>
+
+  <!-- 5. 限時疾答畫面 -->
+  <div id="speedScreen" class="screen">
+    <div class="hud hud-4">
+      <div><div class="hud-label">當前等級</div><div class="hud-val" id="speedLevel">第一級</div></div>
+      <div><div class="hud-label">題目進度</div><div class="hud-val" id="speedProgress">1/8</div></div>
+      <div><div class="hud-label">抽題範圍</div><div class="hud-val" id="speedScope">單篇</div></div>
+      <div><div class="hud-label">累計總分</div><div class="hud-val" id="speedScore">0 分</div></div>
+    </div>
+    <div class="timer-wrap"><div class="timer-bar" id="speedTimerBar"></div></div>
+    <div class="timer-text" id="speedTimerText">剩餘 25.0 秒</div>
+    <div class="question-card" id="speedCard"></div>
+    <div class="tf-grid">
+      <button class="tf-btn tf-true" id="speedTrueBtn" onclick="answerSpeed(true)">⭕ 正確</button>
+      <button class="tf-btn tf-false" id="speedFalseBtn" onclick="answerSpeed(false)">❌ 錯誤</button>
+    </div>
+    <div class="feedback-bar" id="speedFeedback"></div>
+  </div>
+
+  <!-- 6. 詞海尋蹤畫面 -->
+  <div id="gridScreen" class="screen">
+    <div class="hud hud-4">
+      <div><div class="hud-label">當前等級</div><div class="hud-val" id="gridLevel">第一級 (2×2)</div></div>
+      <div><div class="hud-label">題目進度</div><div class="hud-val" id="gridProgress">1/8</div></div>
+      <div><div class="hud-label">抽題範圍</div><div class="hud-val" id="gridScope">單篇</div></div>
+      <div><div class="hud-label">累計總分</div><div class="hud-val" id="gridScore">0 分</div></div>
+    </div>
+    <div class="timer-wrap"><div class="timer-bar" id="gridTimerBar"></div></div>
+    <div class="timer-text" id="gridTimerText">剩餘 25.0 秒</div>
+    <p style="text-align:center; font-size:13px; color:var(--ink-light); margin-bottom:6px;">找出唯一配對<strong>錯誤</strong>的一格！（固定 25 秒）</p>
+    <div class="grid-board" id="gridBoard"></div>
+    <div class="feedback-bar" id="gridFeedback"></div>
+  </div>
+
+  <!-- 7. 詩句填空畫面 -->
+  <div id="clozeScreen" class="screen">
+    <div class="hud hud-4">
+      <div><div class="hud-label">當前等級</div><div class="hud-val" id="clozeLevel">第一級</div></div>
+      <div><div class="hud-label">題目進度</div><div class="hud-val" id="clozeProgress">1/8</div></div>
+      <div><div class="hud-label">抽題範圍</div><div class="hud-val" id="clozeScope">單篇</div></div>
+      <div><div class="hud-label">累計總分</div><div class="hud-val" id="clozeScore">0 分</div></div>
+    </div>
+    <div class="timer-wrap"><div class="timer-bar" id="clozeTimerBar"></div></div>
+    <div class="timer-text" id="clozeTimerText">剩餘 25.0 秒</div>
+    <div class="question-card" id="clozeCard"></div>
+    <div class="cloze-options" id="clozeOptions"></div>
+    <div class="feedback-bar" id="clozeFeedback"></div>
+  </div>
+
+  <!-- 8. 關卡過渡畫面 -->
+  <div id="stageScreen" class="screen stage-modal">
+    <div class="stage-badge" id="stageBadge">過關！</div>
+    <h2 id="stageTitle" style="margin-bottom: 10px;">恭喜晉級</h2>
+    <p id="stageDesc" style="margin-bottom: 20px; color: var(--ink-light); line-height: 1.7;"></p>
+    <button class="btn btn-primary" id="stageNextBtn">進入下一關</button>
+  </div>
+
+  <!-- 9. 結算畫面 -->
+  <div id="resultScreen" class="screen" style="text-align: center;">
+    <div class="stage-badge" id="finalTitleBadge" style="background: var(--red);">稱號</div>
+    <h2 id="finalStudentInfo" style="margin-bottom: 4px; font-size:18px;"></h2>
+    <p id="finalEmailInfo" style="font-size: 12px; color: var(--ink-light); margin-bottom: 6px;"></p>
+    <p id="finalTotalScore" style="font-size: 26px; font-weight: 900; color: var(--red); margin-bottom: 8px;"></p>
+    <table class="score-table" id="examScoreTable">
+      <thead><tr><th>第一關</th><th>第二關</th><th>第三關</th><th>第四關</th><th>答對總數</th></tr></thead>
+      <tbody><tr><td id="resL1">0</td><td id="resL2">0</td><td id="resL3">0</td><td id="resL4">0</td><td id="resCorrect">0</td></tr></tbody>
+    </table>
+    <div class="status-pill" id="uploadStatus">正在同步成績至老師試算表...</div>
+    <button class="btn btn-secondary" id="resyncScoreBtn" onclick="uploadScore(true)">🔄 重新同步成績</button>
+    <button class="btn btn-outline" onclick="downloadCSV()">📥 下載 CSV 成績表（備份）</button>
+    <button class="btn btn-primary" style="margin-top: 10px;" onclick="backToStart()">返回主目錄再戰</button>
+    <div id="wrongSection" style="display:none; margin-top: 16px; text-align: left;">
+      <strong style="font-size: 14px;">📝 本局錯題錦囊：</strong>
+      <div class="wrong-list" id="wrongList"></div>
+    </div>
+  </div>
+
+  <!-- 10. 全校積分榜 -->
+  <div id="leaderboardScreen" class="screen">
+    <h2 style="text-align:center; font-size:20px; margin-bottom:4px;">🏆 墨林金榜・各遊戲前五名</h2>
+    <p id="lbStatus" style="text-align:center; font-size:12.5px; color:var(--jade); font-weight:700; margin-bottom:10px;">⏳ 正在讀取最新排名...</p>
+    <div id="lbGrid" class="lb-grid"></div>
+    <button class="btn btn-secondary" onclick="loadLeaderboard(true)">🔄 重新整理積分榜</button>
+    <button class="btn btn-outline" onclick="backToStart()">返回主目錄</button>
   </div>
 </div>
 
-<!-- 通用彈窗 -->
-<div class="modal-bg" id="modalBg">
-  <div class="modal" id="modalContent"></div>
-</div>
+<!-- 墨林衣冠鋪彈窗 -->
+<div class="modal-bg" id="modalBg"><div class="modal" id="modalContent"></div></div>
 
-<script>
-// ★★★ 唯一需要修改的地方：將下方引號內換成你的 Google Apps Script 部署網址（結尾為 /exec）★★★
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbx6G-_ssqzHPZEsEYJEQNPX6ttUqbPVdKmdSJkMap_BR_f6I3OqCeAIx_g15MtUVWM3/exec';
-
-const MG_MODES = [
-  { code: 'mg_exam',   title: '科舉闖關' },
-  { code: 'mg_match',  title: '字詞配對' },
-  { code: 'mg_flip',   title: '水墨翻牌' },
-  { code: 'mg_speed',  title: '限時疾答' },
-  { code: 'mg_search', title: '詞海尋蹤' },
-  { code: 'mg_streak', title: '連擊擂台' },
-  { code: 'mg_cloze',  title: '詩句填空' }
-];
-
-// 墨林衣冠鋪：10 種個人造型（全部使用 SVG 渲染，不依賴外部圖片）
-const SHOP_ITEMS = [
-  { id:'eye_gentle',  cat:'eye',    name:'溫潤杏眼',   price:30  },
-  { id:'eye_sharp',   cat:'eye',    name:'凌厲劍眉眼', price:50  },
-  { id:'nose_small',  cat:'nose',   name:'秀氣挺鼻',   price:20  },
-  { id:'mouth_smile', cat:'mouth',  name:'微笑嘴型',   price:20  },
-  { id:'mouth_serene',cat:'mouth',  name:'沉靜嘴型',   price:30  },
-  { id:'hair_bun',    cat:'hair',   name:'書生束髻',   price:60  },
-  { id:'hair_long',   cat:'hair',   name:'飄逸長髮',   price:80  },
-  { id:'face_oval',   cat:'face',   name:'清俊瓜子臉', price:40  },
-  { id:'ear_jade',    cat:'ear',    name:'玉潤耳型',   price:30  },
-  { id:'outfit_blue', cat:'outfit', name:'青衫學子袍', price:120 },
-  { id:'outfit_red',  cat:'outfit', name:'朱紅狀元服', price:300 },
-  { id:'acc_cap',     cat:'acc',    name:'文士烏紗帽', price:150 },
-  { id:'acc_jade',    cat:'acc',    name:'白玉髮簪',   price:100 },
-  { id:'tool_fan',    cat:'tool',   name:'羽扇',       price:180 },
-  { id:'tool_brush',  cat:'tool',   name:'御賜毛筆',   price:200 },
-  { id:'shoe_cloth',  cat:'shoe',   name:'雲履布鞋',   price:50  }
-];
-const CAT_LABEL = {
-  eye:'眼睛', nose:'鼻子', mouth:'嘴巴', hair:'髮型', face:'面型',
-  ear:'耳型', outfit:'服飾', acc:'頭飾/髮飾', tool:'手持工具', shoe:'鞋款'
-};
-
-let STATE = { students: [], questions: [], rewards: [], leaderboard: null, currentEmail: '' };
-
-function el(id) { return document.getElementById(id); }
-function openModal(html) { el('modalContent').innerHTML = html; el('modalBg').style.display = 'flex'; }
-function closeModal() { el('modalBg').style.display = 'none'; }
-
-// SVG 模擬人產生器（支援 10 種部位）
-function renderAvatarSVG(av = {}, w = 48, h = 58) {
-  const eq = av.equipped || {};
-  const skin = av.skin || '#f5cfa0';
-  const outfitColor = eq.outfit === 'outfit_red' ? '#9e2020' : (eq.outfit === 'outfit_blue' ? '#2c4f6e' : '#cbb89d');
-  const eyeShape = eq.eye === 'eye_sharp'
-    ? `<path d="M16 23 L21 24 M27 24 L32 23" stroke="#222" stroke-width="2" fill="none"/>`
-    : `<circle cx="19" cy="24" r="1.6" fill="#222"/><circle cx="29" cy="24" r="1.6" fill="#222"/>`;
-  const mouthShape = eq.mouth === 'mouth_smile'
-    ? `<path d="M20 31 Q24 35 28 31" stroke="#6b2e2e" stroke-width="1.5" fill="none"/>`
-    : `<line x1="21" y1="32" x2="27" y2="32" stroke="#6b2e2e" stroke-width="1.5"/>`;
-  const hair = eq.hair === 'hair_long'
-    ? `<path d="M12 22 Q24 6 36 22 L38 40 L33 38 L33 20 Q24 14 15 20 L15 38 L10 40 Z" fill="#2b2118"/>`
-    : `<path d="M13 21 Q24 8 35 21 Z" fill="#2b2118"/><circle cx="24" cy="10" r="4" fill="#2b2118"/>`;
-  const acc = eq.acc === 'acc_cap'
-    ? `<rect x="14" y="8" width="20" height="7" rx="2" fill="#1a1a1a"/><rect x="8" y="13" width="32" height="2.5" fill="#1a1a1a"/>`
-    : (eq.acc === 'acc_jade' ? `<line x1="16" y1="10" x2="32" y2="10" stroke="#7fc8a9" stroke-width="2.5"/>` : '');
-  const tool = eq.tool === 'tool_fan'
-    ? `<path d="M38 42 Q46 32 45 44 Z" fill="#f6efe2" stroke="#8a7456"/>`
-    : (eq.tool === 'tool_brush' ? `<line x1="38" y1="30" x2="41" y2="50" stroke="#5a3820" stroke-width="2.5"/><circle cx="38" cy="29" r="2.2" fill="#111"/>` : '');
-  const ear = eq.ear === 'ear_jade'
-    ? `<circle cx="12" cy="25" r="2.6" fill="#d9f2e6" stroke="${skin}"/><circle cx="36" cy="25" r="2.6" fill="#d9f2e6" stroke="${skin}"/>`
-    : `<circle cx="12.5" cy="25" r="2.3" fill="${skin}"/><circle cx="35.5" cy="25" r="2.3" fill="${skin}"/>`;
-  const shoe = `<rect x="16" y="53" width="7" height="3.5" rx="1.5" fill="${eq.shoe ? '#2c2c2c' : '#8a7456'}"/><rect x="25" y="53" width="7" height="3.5" rx="1.5" fill="${eq.shoe ? '#2c2c2c' : '#8a7456'}"/>`;
-
-  return `<svg viewBox="0 0 48 58" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">
-    <path d="M13 36 Q24 34 35 36 L38 54 L10 54 Z" fill="${outfitColor}"/>
-    ${shoe}${ear}
-    <ellipse cx="24" cy="24" rx="${eq.face==='face_oval'?10.5:11.5}" ry="12" fill="${skin}"/>
-    ${hair}${acc}${eyeShape}
-    <line x1="24" y1="25" x2="24" y2="28.5" stroke="#a67c52" stroke-width="1.2"/>
-    ${mouthShape}${tool}
-  </svg>`;
-}
-
-// 商店單品 SVG 縮圖產生器
-function renderItemIconSVG(it) {
-  const map = {
-    eye_gentle:  `<circle cx="16" cy="24" r="3" fill="#222"/><circle cx="32" cy="24" r="3" fill="#222"/>`,
-    eye_sharp:   `<path d="M11 22 L20 25 M28 25 L37 22" stroke="#222" stroke-width="3" fill="none"/>`,
-    nose_small:  `<path d="M24 14 L24 30 L20 30" stroke="#a67c52" stroke-width="2.5" fill="none"/>`,
-    mouth_smile: `<path d="M14 22 Q24 34 34 22" stroke="#9e2020" stroke-width="2.8" fill="none"/>`,
-    mouth_serene:`<line x1="15" y1="24" x2="33" y2="24" stroke="#6b2e2e" stroke-width="2.8"/>`,
-    hair_bun:    `<path d="M10 28 Q24 8 38 28 Z" fill="#2b2118"/><circle cx="24" cy="11" r="6" fill="#2b2118"/>`,
-    hair_long:   `<path d="M12 22 Q24 6 36 22 L39 42 L32 39 L32 22 Q24 14 16 22 L16 39 L9 42 Z" fill="#2b2118"/>`,
-    face_oval:   `<ellipse cx="24" cy="24" rx="12" ry="15" fill="#f5cfa0" stroke="#c79e70"/>`,
-    ear_jade:    `<circle cx="16" cy="24" r="5" fill="#d9f2e6" stroke="#7fc8a9" stroke-width="2"/><circle cx="32" cy="24" r="5" fill="#d9f2e6" stroke="#7fc8a9" stroke-width="2"/>`,
-    outfit_blue: `<path d="M12 12 L24 18 L36 12 L40 40 L8 40 Z" fill="#2c4f6e"/>`,
-    outfit_red:  `<path d="M12 12 L24 18 L36 12 L40 40 L8 40 Z" fill="#9e2020"/><path d="M20 16 L24 26 L28 16" fill="#f3dfb0"/>`,
-    acc_cap:     `<rect x="12" y="14" width="24" height="12" rx="3" fill="#1a1a1a"/><rect x="4" y="23" width="40" height="4" fill="#1a1a1a"/>`,
-    acc_jade:    `<line x1="8" y1="24" x2="40" y2="24" stroke="#7fc8a9" stroke-width="4"/><circle cx="12" cy="24" r="4" fill="#d9f2e6"/>`,
-    tool_fan:    `<path d="M12 36 Q24 6 38 22 L24 38 Z" fill="#f6efe2" stroke="#8a7456" stroke-width="2"/>`,
-    tool_brush:  `<line x1="16" y1="40" x2="32" y2="10" stroke="#5a3820" stroke-width="4"/><circle cx="33" cy="9" r="4" fill="#111"/>`,
-    shoe_cloth:  `<path d="M8 28 Q16 18 28 24 L40 24 Q42 32 34 32 L8 32 Z" fill="#2c2c2c"/>`
-  };
-  return `<svg viewBox="0 0 48 48" width="46" height="46" style="background:#faf4e8;border-radius:8px;border:1px solid #dfd3c0;">${map[it.id] || ''}</svg>`;
-}
-
-function getMe() {
-  if (!STATE.leaderboard) return null;
-  return STATE.leaderboard.allStats.find(s => s.email === STATE.currentEmail) || STATE.leaderboard.allStats[0];
-}
-
-async function syncData() {
-  el('syncStatus').textContent = '同步中...';
-  try {
-    const res = await fetch(GAS_URL);
-    const json = await res.json();
-    if (json.status !== 'success') throw new Error(json.message);
-    STATE.students = json.students || [];
-    STATE.questions = json.questions || [];
-    STATE.rewards = json.rewards || [];
-    STATE.leaderboard = json.leaderboard;
-
-    const sel = el('studentSelect');
-    if (sel.options.length === 0) {
-      STATE.students.forEach(s => {
-        const opt = document.createElement('option');
-        opt.value = s.email;
-        opt.textContent = `${s.chiName} (${s.className}) - ${s.email.split('@')[0]}`;
-        sel.appendChild(opt);
-      });
-      STATE.currentEmail = STATE.students[0] ? STATE.students[0].email : '';
-      sel.onchange = () => { STATE.currentEmail = sel.value; renderDashboard(); };
-    }
-
-    const pSel = el('passageSelect');
-    if (pSel.options.length === 1) {
-      const passages = [...new Set(STATE.questions.map(q => q.passage))];
-      passages.forEach(p => {
-        const opt = document.createElement('option');
-        opt.value = p; opt.textContent = p; pSel.appendChild(opt);
-      });
-    }
-
-    renderDashboard();
-    el('syncStatus').textContent = '同步完成：' + new Date().toLocaleTimeString('zh-Hant');
-  } catch (e) {
-    el('syncStatus').textContent = '同步失敗：' + e.message;
-  }
-}
-
-function renderDashboard() {
-  const lb = STATE.leaderboard; if (!lb) return;
-  const me = getMe(); if (!me) return;
-  el('monthLabel').textContent = lb.month;
-  el('rankBadge').textContent = me.rankTitle || '童生';
-  el('silverVal').textContent = me.availableSilver;
-  el('streakVal').textContent = `${me.streakDays} 天`;
-  el('myDailyBonus').textContent = me.dailyLoginScore;
-  el('myDailyScore').textContent = me.dailyQuizScore;
-  el('myExamScore').textContent = me.examScore;
-  el('miniAvatar').innerHTML = renderAvatarSVG(me.avatar);
-
-  el('topDaily').innerHTML = lb.dailyTop3.map((s,i)=>`<div class="stat-row"><span>${i+1}. ${s.chiName}</span><strong>${s.dailyTotal}</strong></div>`).join('');
-  el('topExam').innerHTML = lb.examTop3.map((s,i)=>`<div class="stat-row"><span>${i+1}. ${s.chiName}</span><strong>${s.examScore}</strong></div>`).join('');
-  el('marquee').textContent = `每日快測榜首：${lb.dailyTop3[0]?.chiName||'-'} (${lb.dailyTop3[0]?.dailyTotal||0}分) ｜ 計分測驗榜首：${lb.examTop3[0]?.chiName||'-'} (${lb.examTop3[0]?.examScore||0}分)`;
-
-  el('mgBoard').innerHTML = MG_MODES.map(m => {
-    const rec = lb.minigameBest[m.code];
-    return `<div class="mg-item"><strong>${m.title}</strong><span>${rec ? rec.chiName : '從缺'}</span><span class="score">${rec ? rec.score + ' 分' : '-'}</span></div>`;
-  }).join('');
-}
-
-async function postToGAS(payload) {
-  const res = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(payload) });
-  const json = await res.json();
-  if (json.leaderboard) { STATE.leaderboard = json.leaderboard; renderDashboard(); }
-  return json;
-}
-
-function pickQuestions(count, allowComp = false, diffRange = [1,5], passageFilter = null) {
-  let pool = STATE.questions.filter(q => allowComp ? true : !q.isComparison);
-  if (passageFilter && passageFilter !== 'ALL') pool = pool.filter(q => q.passage === passageFilter);
-  if (allowComp === 'ONLY_COMP') pool = STATE.questions.filter(q => q.isComparison);
-  else pool = pool.filter(q => q.difficulty >= diffRange[0] && q.difficulty <= diffRange[1]);
-  if (pool.length === 0) pool = STATE.questions.slice();
-  return pool.sort(() => Math.random() - 0.5).slice(0, count);
-}
-
-// 1. 每日快測（每天 1 次、5 題、連續天數×篇章數加乘）
-function startDailyQuiz() {
-  const me = getMe();
-  if (me && me.dailyDoneToday) {
-    alert('你今天已完成過「每日快測」，請於晚上 12:00 後再來挑戰！');
-    return;
-  }
-  const pVal = el('passageSelect').value;
-  const qs = pickQuestions(5, false, [1,5], pVal);
-  const mult = (pVal === 'ALL') ? 16 : 1;
-  let idx = 0, correct = 0, stats = [];
-
-  function showQ() {
-    if (idx >= qs.length) {
-      openModal(`<h3>每日快測完成！</h3><p>答對：${correct} / 5 題（篇章加乘 ×${mult}，實際得分將乘以連續登入天數）</p><button class="btn primary" onclick="closeModal()">完成</button>`);
-      postToGAS({ mode:'daily', email:me.email, chiName:me.chiName, passage:(pVal==='ALL'?'綜合題目':pVal), baseScore:correct, passageMult:mult, questionStats:stats });
-      return;
-    }
-    const q = qs[idx];
-    openModal(`<h3>每日快測 (${idx+1}/5) - ${q.passage}</h3><p><strong>${q.question}</strong></p>` +
-      q.options.map((o,i)=>`<button class="opt-btn" onclick="window._ans('${'ABCD'[i]}')">${'ABCD'[i]}. ${o}</button>`).join(''));
-    window._ans = (ch) => {
-      const ok = ch === q.answer; if (ok) correct++;
-      stats.push({ sheetName: q.sheetName, rowIndex: q.rowIndex, correct: ok });
-      idx++; showQ();
-    };
-  }
-  showQ();
-}
-
-// 2. 小遊戲（七大模式、4 Level + Level 5 比較題、全對×10）
-function openMinigameMenu() {
-  openModal(`<h3>選擇小遊戲模式</h3><div class="mg-grid">` +
-    MG_MODES.map(m => `<button class="btn" onclick="startMinigame('${m.code}','${m.title}')">${m.title}</button>`).join('') +
-    `</div><div style="margin-top:12px;text-align:right;"><button class="btn" onclick="closeModal()">關閉</button></div>`);
-}
-function startMinigame(code, title) {
-  const me = getMe();
-  const levels = [
-    { name:'Level 1', count:4, pts:1, diff:[1,2], comp:false },
-    { name:'Level 2', count:4, pts:2, diff:[2,3], comp:false },
-    { name:'Level 3', count:4, pts:3, diff:[3,4], comp:false },
-    { name:'Level 4', count:4, pts:4, diff:[4,5], comp:false },
-    { name:'Level 5 (比較題)', count:3, pts:10, diff:[3,4], comp:'ONLY_COMP' }
-  ];
-  let lvIdx = 0, qIdx = 0, qs = [], totalScore = 0, allRight = true, stats = [];
-  function loadLv() {
-    const lv = levels[lvIdx];
-    qs = pickQuestions(lv.count, lv.comp, lv.diff, el('passageSelect').value);
-    qIdx = 0; showQ();
-  }
-  function finish() {
-    if (allRight) totalScore *= 10;
-    openModal(`<h3>${title} 完成！</h3><p>最終得分：<strong>${totalScore} 分</strong>${allRight?'（全部答對 ×10 倍大賞！）':''}</p><button class="btn primary" onclick="closeModal()">返回</button>`);
-    postToGAS({ mode:'minigame', email:me.email, chiName:me.chiName, gameMode:code, gameTitle:title, score:totalScore, questionStats:stats });
-  }
-  function showQ() {
-    if (qIdx >= qs.length) {
-      lvIdx++;
-      if (lvIdx < levels.length) {
-        if (lvIdx === 4) {
-          openModal(`<h3>進入選答：Level 5 比較題？</h3><p>3 題每題 10 分，全對可觸發 ×10 終極大賞！</p><button class="btn primary" onclick="window._goLv5()">挑戰 Level 5</button> <button class="btn" onclick="window._skipLv5()">直接結算 (${totalScore}分)</button>`);
-          window._goLv5 = loadLv; window._skipLv5 = () => { allRight = false; finish(); };
-          return;
-        }
-        loadLv(); return;
-      }
-      finish(); return;
-    }
-    const q = qs[qIdx], lv = levels[lvIdx];
-    openModal(`<h3>${title} - ${lv.name} (${qIdx+1}/${qs.length})</h3><p><strong>${q.question}</strong></p>` +
-      q.options.map((o,i)=>`<button class="opt-btn" onclick="window._mgAns('${'ABCD'[i]}')">${'ABCD'[i]}. ${o}</button>`).join(''));
-    window._mgAns = (ch) => {
-      const ok = ch === q.answer;
-      if (ok) totalScore += lv.pts; else allRight = false;
-      stats.push({ sheetName:q.sheetName, rowIndex:q.rowIndex, correct:ok });
-      qIdx++; showQ();
-    };
-  }
-  loadLv();
-}
-
-// 3. 計分測驗（限時疾答進級制 + 押注玩法）
-function openExamSetup() {
-  const me = getMe();
-  openModal(`<h3>計分測驗・限時疾答</h3>
-    <p>可選擇是否進行分數押注（目前可用文銀：<strong>${me.availableSilver}</strong>）：</p>
-    <label>押注分數（0 為不押注）：<input type="number" id="betInput" min="0" max="${me.availableSilver}" value="0"></label>
-    <div style="margin-top:14px;">
-      <button class="btn primary" onclick="startExam(Number(el('betInput').value)||0)">開始第 1 關</button>
-      <button class="btn" onclick="closeModal()">取消</button>
-    </div>`);
-}
-function startExam(bet) {
-  const me = getMe();
-  const stages = [
-    { name:'第1關', count:5, sec:25, pts:2, pass:6, comp:false },
-    { name:'第2關', count:5, sec:20, pts:4, pass:12, comp:false },
-    { name:'第3關', count:5, sec:18, pts:8, pass:24, comp:false },
-    { name:'第4關', count:3, sec:15, pts:10, pass:0, comp:false },
-    { name:'終極比較題', count:1, sec:15, pts:100, pass:0, comp:'ONLY_COMP' }
-  ];
-  let sIdx = 0, qIdx = 0, qs = [], stageScore = 0, totalScore = 0, allRight = true, timer = null, stats = [];
-  function loadStage() {
-    qs = pickQuestions(stages[sIdx].count, stages[sIdx].comp, [1,5], el('passageSelect').value);
-    qIdx = 0; stageScore = 0; showQ();
-  }
-  function endExam(reachedIdx) {
-    clearInterval(timer);
-    let betDelta = 0;
-    if (bet > 0) {
-      if (allRight) betDelta = bet * 10;
-      else if (reachedIdx >= 4) betDelta = bet * 2;
-      else if (reachedIdx === 3) betDelta = Math.round(bet * 1.5);
-      else if (reachedIdx === 2) betDelta = bet;
-      else if (reachedIdx === 1) betDelta = -Math.round(bet * 0.5);
-      else betDelta = -bet;
-    }
-    const finalScore = totalScore + betDelta;
-    openModal(`<h3>計分測驗結束</h3><p>關卡：${stages[Math.min(reachedIdx,4)].name}<br>作答得分：${totalScore}｜押注結算：${betDelta}<br><strong>總計：${finalScore} 分</strong></p><button class="btn primary" onclick="closeModal()">完成</button>`);
-    postToGAS({ mode:'exam', email:me.email, chiName:me.chiName, passage:el('passageSelect').value==='ALL'?'綜合題目':el('passageSelect').value, level:stages[Math.min(reachedIdx,4)].name, score:finalScore, questionStats:stats });
-  }
-  function showQ() {
-    clearInterval(timer);
-    if (qIdx >= qs.length) {
-      if (sIdx < 3 && stageScore < stages[sIdx].pass) { endExam(sIdx); return; }
-      if (sIdx === 3 && totalScore < 80) { endExam(3); return; }
-      if (sIdx === 4) { endExam(4); return; }
-      sIdx++; loadStage(); return;
-    }
-    const q = qs[qIdx], st = stages[sIdx];
-    let left = st.sec;
-    openModal(`<h3>${st.name} (${qIdx+1}/${qs.length})｜剩餘 <span id="tLeft">${left}</span> 秒</h3><p><strong>${q.question}</strong></p>` +
-      q.options.map((o,i)=>`<button class="opt-btn" onclick="window._exAns('${'ABCD'[i]}')">${'ABCD'[i]}. ${o}</button>`).join(''));
-    timer = setInterval(() => {
-      left--; const tEl = el('tLeft'); if (tEl) tEl.textContent = left;
-      if (left <= 0) window._exAns('');
-    }, 1000);
-    window._exAns = (ch) => {
-      clearInterval(timer);
-      const ok = ch === q.answer;
-      if (ok) { stageScore += st.pts; totalScore += st.pts; } else allRight = false;
-      stats.push({ sheetName:q.sheetName, rowIndex:q.rowIndex, correct:ok });
-      qIdx++; showQ();
-    };
-  }
-  loadStage();
-}
-
-// 4. 墨林衣冠鋪（含 SVG 商品圖示與 10 種造型部位）
-function openShop() {
-  const me = getMe(); if (!me) return;
-  const av = me.avatar || { owned:[], equipped:{} };
-  const owned = av.owned || [], equipped = av.equipped || {};
-  openModal(`<h3>墨林衣冠鋪（可用文銀：${me.availableSilver}）</h3>
-    <div class="shop-grid">
-      <div style="text-align:center;background:#faf4e8;border:1px solid var(--border);border-radius:12px;padding:14px;">
-        <div id="shopPreview">${renderAvatarSVG(av, 140, 170)}</div>
-        <div style="margin-top:8px;">功名：<strong>${me.rankTitle}</strong><br><small>總積分：${me.totalEarnedAllTime}｜已擁有：${owned.length} 件</small></div>
-      </div>
-      <div class="shop-items-wrap">${SHOP_ITEMS.map(it => {
-        const isOwned = owned.includes(it.id);
-        const isEq = equipped[it.cat] === it.id;
-        return `<div class="item-chip ${isOwned?'owned':''} ${isEq?'active':''}" onclick="window._buyOrWear('${it.id}',${it.price},'${it.cat}')">
-          ${renderItemIconSVG(it)}
-          <strong>${it.name}</strong>
-          <small style="color:var(--muted);">${CAT_LABEL[it.cat]}</small>
-          <small style="color:var(--primary);font-weight:bold;">${isOwned ? (isEq?'穿戴中':'點擊穿戴') : it.price+' 文銀'}</small>
-        </div>`;
-      }).join('')}</div>
-    </div>
-    <div style="margin-top:14px;text-align:right;"><button class="btn" onclick="closeModal()">關閉</button></div>`);
-
-  window._buyOrWear = async (id, price, cat) => {
-    let costAdd = 0;
-    if (!owned.includes(id)) {
-      if (me.availableSilver < price) { alert('文銀不足！'); return; }
-      owned.push(id); costAdd = price;
-    }
-    equipped[cat] = (equipped[cat] === id) ? '' : id;
-    await postToGAS({ mode:'save_avatar', email:me.email, chiName:me.chiName, owned, equipped, costAdd });
-    openShop();
-  };
-}
-
-// 5. 功名與御賜賞格
-function openRewards() {
-  const me = getMe(); if (!me) return;
-  openModal(`<h3>功名與御賜賞格（目前功名：${me.rankTitle}｜可用文銀：${me.availableSilver}）</h3>` +
-    STATE.rewards.map(r => `<div class="stat-row" style="align-items:center;">
-      <div><strong>${r.name}</strong><br><small style="color:var(--muted);">${r.desc}｜要求：${r.minRank}・${r.cost} 文銀</small></div>
-      <button class="btn gold" onclick="window._redeem('${r.name}',${r.cost})">兌換</button>
-    </div>`).join('') +
-    `<div style="margin-top:12px;text-align:right;"><button class="btn" onclick="closeModal()">關閉</button></div>`);
-
-  window._redeem = async (name, cost) => {
-    if (me.availableSilver < cost) { alert('文銀不足！'); return; }
-    const res = await postToGAS({ mode:'redeem_reward', email:me.email, chiName:me.chiName, rankTitle:me.rankTitle, rewardName:name, cost });
-    if (res.redeemCode) alert(`兌換成功！核銷碼：${res.redeemCode}`);
-    openRewards();
-  };
-}
-
-syncData();
-</script>
+<script src="config.js"></script>
+<script src="shop.js"></script>
+<script src="games.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
