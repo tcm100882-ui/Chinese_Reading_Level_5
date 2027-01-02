@@ -135,9 +135,9 @@ function submitMiniGameScore(gameMode, score) {
 
 function mgFinishGame(badge, title, desc) {
   if (mg.allPerfect && mg.levelIdx === 4 && mg.totalScore > 0) {
-    mg.totalScore = mg.totalScore * 10;
-    badge = '👑 10 倍終極大賞！';
-    desc += '<br><strong style="color:var(--accent);">全部 5 關全對，積分 ×10 倍：' + mg.totalScore + ' 分！</strong>';
+    mg.totalScore = mg.totalScore * 2;
+    badge = '👑 2 倍終極大賞！';
+    desc += '<br><strong style="color:var(--accent);">全部 5 關全對，積分 ×2 倍：' + mg.totalScore + ' 分！</strong>';
   }
   mgShowStage(badge, title, desc, '🏆 龍虎榜', function() {
     stopAllTimers();
@@ -164,7 +164,7 @@ function mgShowStage(badge, title, desc, btnText, nextFn, isEnd) {
 function mgAfterLevelClear() {
   var lv = MG_UNIFIED_LEVELS[mg.levelIdx];
   if (mg.levelIdx === 3) {
-    mgShowStage('🎉 通過 Level 4！', '已累計 ' + mg.totalScore + ' 分', '是否繼續挑戰 <strong>Level 5 比較題（可選・3 題×10 分，全對總分×10 倍）</strong>？', '挑戰 Level 5 比較題', function() {
+    mgShowStage('🎉 通過 Level 4！', '已累計 ' + mg.totalScore + ' 分', '是否繼續挑戰 <strong>Level 5 比較題（可選・3 題×50 分，全對總分×2 倍）</strong>？', '挑戰 Level 5 比較題', function() {
       mgLaunchLevel(4);
     }, false);
     document.getElementById('mgStageHomeBtn').onclick = function() {

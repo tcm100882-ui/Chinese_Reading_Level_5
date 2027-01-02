@@ -231,7 +231,7 @@ function renderLeaderboardAndMarquee() {
   }).join('');
   var dT = dTop3[0] ? (dTop3[0].chiName + ' (' + dTop3[0].dailyTotal + '分)') : '從缺';
   var eT = eTop3[0] ? (eTop3[0].chiName + ' (' + eTop3[0].examScore + '分)') : '從缺';
-  document.getElementById('marqueeText').textContent = '🏆 每日快測榜首 Top 1：' + dT + '　｜　👑 計分測驗榜首 Top 1：' + eT + '　｜　連續參加每日快測最高享 31 倍加乘！';
+  document.getElementById('marqueeText').textContent = '🏆 每日快測榜首 Top 1：' + dT + '　｜　👑 計分測驗榜首 Top 1：' + eT + '　｜　連續參加每日快測最高享 5 倍加乘（綜合滿分 500 分）！';
 
   var mgBest = appState.leaderboard.minigameBest || {};
   var mgGrid = document.getElementById('mgLbGrid');
@@ -275,8 +275,8 @@ function startDailyQuiz() {
     totalExamScore: 0, betAmount: 0, highestLevel: '', allCorrect: true,
     timerId: null, timeLeft: 0, answered: false
   };
-  document.getElementById('quizModeTitle').textContent = '每日快測（5 題｜每題 1 分，結算乘以連續天數與篇章倍率）';
-  document.getElementById('quizScoreTag').textContent = '答對：0';
+  document.getElementById('quizModeTitle').textContent = '每日快測（5 題｜每題 10 分，結算乘以篇章與連續天數倍率）';
+  document.getElementById('quizScoreTag').textContent = '得分：0';
   document.getElementById('quizTimer').classList.add('hidden');
   showView('quizView'); renderQuestion();
 }
@@ -347,10 +347,10 @@ function selectAnswer(choice, btn, q) {
   sessionQStats.push({ sheetName: q.sheetName || '', rowIndex: q.rowIndex || 0, correct: isOk });
   if (isOk) {
     btn.classList.add('correct');
-    var perQ = appState.quiz.mode === 'daily' ? 1 : EXAM_LEVEL_CONFIG[appState.quiz.level].pointsPerQ;
+    var perQ = appState.quiz.mode === 'daily' ? 10 : EXAM_LEVEL_CONFIG[appState.quiz.level].pointsPerQ;
     if (appState.quiz.mode === 'exam') appState.quiz.totalExamScore += perQ;
     appState.quiz.score += perQ;
-    document.getElementById('quizScoreTag').textContent = appState.quiz.mode === 'exam' ? ('累積總分：' + appState.quiz.totalExamScore) : ('答對：' + appState.quiz.score);
+    document.getElementById('quizScoreTag').textContent = appState.quiz.mode === 'exam' ? ('累積總分：' + appState.quiz.totalExamScore) : ('得分：' + appState.quiz.score);
     document.getElementById('quizFeedback').textContent = '✅ 答對了！+' + perQ + ' 分';
   } else {
     btn.classList.add('wrong'); appState.quiz.allCorrect = false;
@@ -374,7 +374,7 @@ function nextQuestion() {
   if (appState.quiz.index < appState.quiz.list.length) { renderQuestion(); return; }
   clearInterval(appState.quiz.timerId);
   if (appState.quiz.mode === 'daily') {
-    var passageMult = (appState.quiz.passage === '綜合題目') ? 16 : 1;
+    var passageMult = (appState.quiz.passage === '綜合題目') ? 2 : 1;
     submitScoreToSheet('daily', appState.quiz.score, appState.quiz.passage, '', passageMult);
     return;
   }
@@ -391,7 +391,7 @@ function nextQuestion() {
       submitScoreToSheet('exam', finalScore, appState.quiz.passage, appState.quiz.highestLevel);
     }
   } else if (lv === 4) {
-    if (appState.quiz.totalExamScore >= 80 && confirm('🏆 恭喜完成第 4 關！總分達到 ' + appState.quiz.totalExamScore + ' 分！\n是否立即進入「終極比較題（1 題 15 秒・100 分）」？')) {
+    if (appState.quiz.totalExamScore >= 320 && confirm('🏆 恭喜完成第 4 關！總分達到 ' + appState.quiz.totalExamScore + ' 分！\n是否立即進入「終極比較題（1 題 15 秒・280 分）」？')) {
       startExamLevel(5, appState.quiz.passage);
     } else {
       var bDelta4 = calcBetDelta(bet, 4, false);
@@ -435,7 +435,7 @@ function submitScoreToSheet(mode, score, passage, levelLabel, passageMult) {
       appState.leaderboard = res.leaderboard;
       renderLeaderboardAndMarquee(); renderUserStats();
       if (mode === 'daily') {
-        alert(res.alreadyDoneToday ? '今天已經登記過每日快測成績囉！' : ('每日快測完成！\n答對基礎分：' + score + ' / 5\n連續天數：' + res.streakDays + ' 天\n加乘後總分：+' + res.finalScore + ' 分'));
+        alert(res.alreadyDoneToday ? '今天已經登記過每日快測成績囉！' : ('每日快測完成！\n答題基礎分：' + score + ' / 50\n連續天數：' + res.streakDays + ' 天\n加乘後總分：+' + res.finalScore + ' 分'));
       }
     } else { alert('寫入成績失敗：' + res.message); }
     showView('homeView');
