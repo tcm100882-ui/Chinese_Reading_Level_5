@@ -440,7 +440,7 @@ function renderRankRoadmap(earned, ownedCount, currentTier) {
     }
   }
 
-  grid.innerHTML = RANK_TIERS.map(function(r) {
+  function buildStepHtml(r) {
     var isCurrent = r.level === currentTier.level;
     var isAchieved = r.level < currentTier.level;
     var isNext = nextTier && r.level === nextTier.level;
@@ -453,5 +453,20 @@ function renderRankRoadmap(earned, ownedCount, currentTier) {
       + '<div class="rs-req">' + reqText + '</div>'
       + '<span class="rs-badge">' + badgeText + '</span>'
       + '</div>';
-  }).join('');
+  }
+
+  var mainTiers = RANK_TIERS.filter(function(r) { return r.level <= 5; });
+  var branchTiers = RANK_TIERS.filter(function(r) { return r.level >= 6; });
+
+  var html = '<div class="rm-main-row">' + mainTiers.map(buildStepHtml).join('') + '</div>';
+  html += '<div class="rm-branch-connector">↘ 進士（殿試）一甲・三鼎甲分支</div>';
+  html += '<div class="rm-branch-wrap">';
+  html += '<div class="rm-branch-title">🏆 殿試前三名（統歸「進士」，遊戲中設為進階榮譽）</div>';
+  html += '<div class="rm-branch-row">'
+        + buildStepHtml(branchTiers[0]) + '<div class="rm-arrow">➜</div>'
+        + buildStepHtml(branchTiers[1]) + '<div class="rm-arrow">➜</div>'
+        + buildStepHtml(branchTiers[2])
+        + '</div></div>';
+
+  grid.innerHTML = html;
 }

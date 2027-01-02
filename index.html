@@ -357,13 +357,26 @@
         <div>目前功名：<strong id="rwRankTitle">Lv.1 童生</strong> ｜ 歷史總積分：<strong id="rwTotalEarned">0</strong> ｜ 已擁有衣冠：<strong id="rwOwnedCount">0</strong> 件 ｜ 可用文銀：<strong id="rwAvailSilver" style="color:var(--accent);">0</strong></div>
         <div style="color:var(--muted); margin-top:4px;">💡 排行榜每月 1 日重置；已購衣冠、功名等級與可用文銀永久保留。兌換真實獎品後會產生核銷碼，請截圖向老師領取。</div>
       </div>
-      <!-- 科舉晉級路線圖（8 階功名） -->
+      <!-- 科舉晉級路線圖（主線 5 階 + 進士一甲三鼎甲分支） -->
       <div class="rank-roadmap-wrap">
         <div style="font-weight:bold; font-size:0.95rem; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-          <span>📜 科舉晉級路線圖（童生 → 狀元）</span>
+          <span>📜 科舉晉級路線圖（童生 → 進士〔探花・榜眼・狀元〕）</span>
           <span id="rwNextGoalHint" style="font-size:0.85rem; color:var(--accent);"></span>
         </div>
-        <div class="rank-roadmap" id="rankRoadmapGrid"></div>
+        <div id="rankRoadmapGrid"></div>
+
+        <!-- 古代科舉小百科 -->
+        <div class="rank-info-box">
+          <div class="rank-info-title">📖 古代科舉小百科：功名是如何晉升的？</div>
+          <ul class="rank-info-list">
+            <li><strong>童生</strong>：未考取前的讀書人，不論年紀大小。</li>
+            <li><strong>秀才</strong>：通過「院試／童試」，正式取得功名。</li>
+            <li><strong>舉人</strong>：通過省級「鄉試」，可進京趕考。</li>
+            <li><strong>貢士</strong>：通過京城「會試」，取得殿試資格。</li>
+            <li><strong>進士</strong>：通過皇帝親自主持的「殿試」，全部錄取者統稱進士。</li>
+            <li><strong>探花、榜眼、狀元</strong>：殿試中成績最高的前三名（分別為第三名、第二名、第一名），合稱「一甲／三鼎甲」。</li>
+          </ul>
+        </div>
       </div>
       <div id="rewardsList" style="display:flex; flex-direction:column; gap:10px;"></div>
     </div>
